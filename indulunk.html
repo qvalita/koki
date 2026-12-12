@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEMSOKÁRA INDULUNK // KÖKI</title>
+  <meta name="description" content="Nemsokára indulunk. 47°27'49.7&quot;N · 19°08'53.5&quot;E" />
+
+  <!-- Favicon (1-bit pixelated KÖKI logo) -->
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAQKADAAQAAAABAAAAQAAAAABlmWCKAAACrUlEQVR4Ae1agY7rIAxbT/f/v7w7S7PkZdDSEKAdVHoiBBJsJ/Q66W2Px+P5/2/a52da5i/i0wvwqx3wfL7fhm3bdPm29h6vNwHA8FtIa7WUkxVj+ivQVACrtlblKjYu+fvFvwqyTjiadkAnDlXH3FaAqOu1rkBV/3xB8G2vQJT2S4AoJe+aZ3XAXSsXhXt1QJSSnjxRHzOesxkzrANAXn+mAtAIQYZ+CSphKwYr1Hoc1gEgNoq0itpVAK242gCEufUp0Fb28CuALiDxER0xRAAQJlm1W1V5L2/XKwAgrDZt7YA9oK3WugmgxC1pznVPK8I2bzcBSBIASBS+1IN17kmtR/q6vQMsoRz5SHIlubIdYAGXJKvdo2eqnctbsicXS39WgNoKKTi1cbBeBwLxjLUYcWZWAA8gjcmRJGiOjIFINsYKx72RY/N3AIkBtNp7JEr37eUoXWsuAIDUEKqJLRGh2RUgcYy2tUuAgTjJ0y6JO7snVAAA5UObo0cE5kJsTTzzpMamV0DJpw4v8TEH9kKE6Ce0AxScAle/125BHlhCBSBpjjjAC1xzIA/m6lMb694nTAAA4j31kLaEjnJ5zkiJFP4OUCJRIBU4hVZfjR3WAQoCxKPJq7Bq67keO0wAgGJ1CJCjB1gqxuaz81TMkS9MAD0I1Qc42wUKWG3Gqk9trKdyWR/znBlD3gEAGwHmDPCovR//UdKbOCcCK0mBOMc58HFu1+08hYt7UmulPncHkLCOOFRJpUAQNImn9qivNJ/GnLHdAuAQS+IsuTNAc3t5Zm79yF8lwFHyO6w3+StwB+LEuASgErOOqwNmrTx5rw6gErOOqwO08vbLTtd6262w2LyX7YDaT9zSgl1WgFICtfs+fg5ri/SqQi2Jo3jlZPeuH0NWkdnm078D/gCF6EsMmOCEUwAAAABJRU5ErkJggg==" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --black: #000000;
+      --white: #ffffff;
+      --font-display: 'Press Start 2P', 'Courier New', monospace;
+      --font-mono: 'VT323', 'Courier New', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--black);
+      color: var(--white);
+      font-family: var(--font-mono);
+      -webkit-font-smoothing: none;
+      -moz-osx-font-smoothing: grayscale;
+      font-smooth: never;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    @media (pointer: fine) {
+      html, body, button {
+        cursor: none;
+      }
+    }
+
+    /* Subtle pure black-and-white CRT scanline texture */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.035) 0px,
+        rgba(255, 255, 255, 0.035) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+
+    /* Sparse floating 1-bit pixel dust canvas on pure #000000 */
+    #dust-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Retro-terminal viewport border with notched corners */
+    .viewport-frame {
+      position: fixed;
+      inset: 12px;
+      z-index: 4;
+      pointer-events: none;
+      border: 2px solid var(--white);
+      opacity: 0;
+      animation: frameBoot 0.6s steps(5) 0.2s forwards;
+    }
+
+    .viewport-frame::before,
+    .viewport-frame::after,
+    .frame-corner-tr,
+    .frame-corner-bl {
+      content: '';
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--white);
+      background: var(--black);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .viewport-frame::before { position: absolute; top: -6px; left: -6px; }
+    .viewport-frame::after { position: absolute; bottom: -6px; right: -6px; }
+    .frame-corner-tr { top: 6px; right: 6px; opacity: 0; animation: frameBoot 0.6s steps(5) 0.25s forwards; }
+    .frame-corner-bl { bottom: 6px; left: 6px; opacity: 0; animation: frameBoot 0.6s steps(5) 0.25s forwards; }
+
+    /* Boot curtain */
+    .boot-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--black);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: clamp(18px, 2vw, 24px);
+      letter-spacing: 0.2em;
+      pointer-events: none;
+      animation: bootExit 0.42s steps(4) 0.5s forwards;
+    }
+
+    .boot-bar {
+      width: min(240px, 68vw);
+      height: 14px;
+      border: 2px solid var(--white);
+      padding: 2px;
+    }
+
+    .boot-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--white);
+      animation: bootProgress 0.45s steps(8) forwards;
+    }
+
+    /* Main HUD Shell */
+    .hud {
+      position: fixed;
+      inset: 12px;
+      z-index: 10;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: clamp(14px, 2.2vw, 26px);
+    }
+
+    /* TOP BAR */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: clamp(15px, 1.4vw, 20px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: hudReveal 0.45s steps(4) 0.48s forwards;
+    }
+
+    .hud-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      background: var(--black);
+      border: 2px solid var(--white);
+      box-shadow: 3px 3px 0 var(--black), 3px 3px 0 1px var(--white);
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .blink-square {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      background: var(--white);
+      animation: blinkStep 1.05s steps(2, start) infinite;
+    }
+
+    .coords-pill {
+      padding: 4px 12px;
+      background: var(--black);
+      border: 2px solid var(--white);
+      letter-spacing: 0.14em;
+    }
+
+    /* CENTER STAGE */
+    .center-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: clamp(16px, 2.8vh, 28px);
+      padding: 12px 0;
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 14px;
+      background: var(--black);
+      border: 2px solid var(--white);
+      font-size: clamp(15px, 1.5vw, 20px);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: hudReveal 0.45s steps(4) 0.6s forwards;
+    }
+
+    .tag-bars {
+      display: inline-flex;
+      gap: 2px;
+      align-items: flex-end;
+      height: 12px;
+    }
+
+    .tag-bars span {
+      display: block;
+      width: 3px;
+      background: var(--white);
+      animation: signalBar 1.3s steps(3) infinite;
+    }
+    .tag-bars span:nth-child(1) { height: 4px; animation-delay: 0s; }
+    .tag-bars span:nth-child(2) { height: 8px; animation-delay: 0.2s; }
+    .tag-bars span:nth-child(3) { height: 12px; animation-delay: 0.4s; }
+    .tag-bars span:nth-child(4) { height: 6px; animation-delay: 0.6s; }
+
+    /* MONUMENTAL PIXEL CARD */
+    .title-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: clamp(18px, 2.8vw, 34px) clamp(20px, 4.2vw, 54px);
+      background: var(--black);
+      border: 2px solid var(--white);
+      box-shadow: 0 0 0 4px var(--black), 6px 6px 0 2px var(--white);
+      opacity: 0;
+      animation: titleSnap 0.6s steps(5) 0.42s forwards;
+      max-width: 92vw;
+    }
+
+    .title-wrap::before {
+      content: '▲▼';
+      position: absolute;
+      top: -10px;
+      left: 16px;
+      background: var(--black);
+      padding: 0 8px;
+      font-size: 14px;
+      line-height: 1.1;
+      letter-spacing: 4px;
+    }
+
+    .title-wrap::after {
+      content: 'M3 // 00';
+      position: absolute;
+      bottom: -10px;
+      right: 16px;
+      background: var(--black);
+      padding: 0 8px;
+      font-size: 15px;
+      line-height: 1.1;
+      letter-spacing: 0.18em;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      text-transform: uppercase;
+      line-height: 1.32;
+      color: var(--white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(8px, 1.4vh, 14px);
+    }
+
+    .title-line-1 {
+      font-size: clamp(20px, 4.5vw, 54px);
+      letter-spacing: 0.12em;
+      padding-left: 0.12em;
+    }
+
+    .title-line-2 {
+      font-size: clamp(24px, 5.4vw, 66px);
+      letter-spacing: 0.16em;
+      padding-left: 0.16em;
+    }
+
+    .title-divider {
+      width: 100%;
+      height: 2px;
+      background: var(--white);
+      margin-top: 6px;
+    }
+
+    .redacted-sub {
+      font-family: var(--font-display);
+      font-size: clamp(11px, 1.4vw, 17px);
+      letter-spacing: 0.44em;
+      padding-left: 0.44em;
+      padding-top: 4px;
+    }
+
+    /* Pure B&W horizontal pixel-slice glitch */
+    .glitch-host {
+      position: relative;
+      display: inline-block;
+    }
+
+    .glitch-host.is-glitching {
+      animation: sliceJitter 0.22s steps(3) 1;
+    }
+
+    .glitch-host.is-glitching::before,
+    .glitch-host.is-glitching::after {
+      content: attr(data-text);
+      position: absolute;
+      inset: 0;
+      background: var(--black);
+      color: var(--white);
+      pointer-events: none;
+    }
+
+    .glitch-host.is-glitching::before {
+      clip-path: inset(12% 0 56% 0);
+      transform: translateX(-6px);
+    }
+
+    .glitch-host.is-glitching::after {
+      clip-path: inset(60% 0 10% 0);
+      transform: translateX(6px);
+    }
+
+    /* STEPPED PIXEL LOADING BAR */
+    .loader-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      animation: hudReveal 0.55s steps(4) 0.8s forwards;
+    }
+
+    .pixel-meter {
+      display: inline-flex;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 2px solid var(--white);
+      background: var(--black);
+    }
+
+    .pixel-meter span {
+      display: block;
+      width: clamp(14px, 1.8vw, 18px);
+      height: clamp(14px, 1.8vw, 18px);
+      background: var(--white);
+      opacity: 0.16;
+    }
+
+    .pixel-meter span.active-green {
+      background: #00ff55;
+      opacity: 1;
+      animation: greenPulse 1.6s ease-in-out infinite;
+    }
+
+    .whisper-line {
+      max-width: min(620px, 88vw);
+      background: var(--black);
+      color: var(--white);
+      border: 2px solid var(--white);
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: clamp(16px, 1.7vw, 22px);
+      letter-spacing: 0.06em;
+      line-height: 1.3;
+      min-height: 2.4em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      opacity: 0;
+      animation: hudReveal 0.55s steps(4) 0.95s forwards;
+      transition: background-color 80ms steps(2), color 80ms steps(2);
+    }
+
+    .whisper-line:hover {
+      background: var(--white);
+      color: var(--black);
+    }
+
+    .whisper-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 0.95em;
+      background: currentColor;
+      animation: blinkStep 0.85s steps(2, start) infinite;
+    }
+
+    /* BOTTOM BAR */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: clamp(14px, 1.35vw, 19px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: hudReveal 0.5s steps(4) 1.05s forwards;
+    }
+
+    /* CUSTOM PIXEL RETICLE CURSOR */
+    #pixel-cursor {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 24px;
+      height: 24px;
+      pointer-events: none;
+      z-index: 100;
+      transform: translate(-100px, -100px);
+      display: none;
+      mix-blend-mode: difference;
+    }
+
+    @media (pointer: fine) {
+      #pixel-cursor { display: block; }
+    }
+
+    #pixel-cursor .reticle-h,
+    #pixel-cursor .reticle-v,
+    #pixel-cursor .reticle-box {
+      position: absolute;
+      background: var(--white);
+    }
+    #pixel-cursor .reticle-h { top: 11px; left: 0; width: 24px; height: 2px; }
+    #pixel-cursor .reticle-v { left: 11px; top: 0; width: 2px; height: 24px; }
+    #pixel-cursor .reticle-box {
+      top: 7px; left: 7px; width: 10px; height: 10px;
+      background: transparent;
+      border: 2px solid var(--white);
+      transition: transform 80ms steps(2);
+    }
+    #pixel-cursor.is-down .reticle-box { transform: scale(0.6); background: var(--white); }
+
+    @keyframes bootProgress { 0% { width: 0%; } 100% { width: 100%; } }
+    @keyframes bootExit {
+      0% { opacity: 1; clip-path: inset(0 0 0 0); }
+      50% { opacity: 1; clip-path: inset(48% 0 48% 0); }
+      100% { opacity: 0; visibility: hidden; clip-path: inset(50% 0 50% 0); }
+    }
+    @keyframes frameBoot { 0% { opacity: 0; transform: scale(1.02); } 100% { opacity: 1; transform: scale(1); } }
+    @keyframes hudReveal { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: translateY(0); } }
+    @keyframes titleSnap {
+      0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+      60% { opacity: 1; transform: scale(1.01) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes blinkStep { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @keyframes greenPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(0, 255, 85, 0.55); }
+      50% { opacity: 0.22; box-shadow: 0 0 0 rgba(0, 255, 85, 0); }
+    }
+    @keyframes signalBar { 0% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0.5); } }
+    @keyframes sliceJitter {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-3px); }
+      50% { transform: translateX(4px); }
+      75% { transform: translateX(-2px); }
+      100% { transform: translateX(0); }
+    }
+
+    /* Compact airy mobile layout */
+    @media (max-width: 720px) {
+      .viewport-frame { inset: 6px; border-width: 1px; }
+      .viewport-frame::before,
+      .viewport-frame::after,
+      .frame-corner-tr,
+      .frame-corner-bl { width: 10px; height: 10px; border-width: 1px; }
+      .viewport-frame::before { top: -4px; left: -4px; }
+      .viewport-frame::after { bottom: -4px; right: -4px; }
+      .frame-corner-tr { top: 2px; right: 2px; }
+      .frame-corner-bl { bottom: 2px; left: 2px; }
+      .hud { inset: 6px; padding: 8px 10px; }
+      .top-bar, .bottom-bar { font-size: 13px; gap: 6px; }
+      .hud-chip { padding: 3px 7px; border-width: 1.5px; box-shadow: 2px 2px 0 var(--black), 2px 2px 0 1px var(--white); }
+      .blink-square { width: 6px; height: 6px; }
+      .coords-pill { display: none; }
+      .status-tag { font-size: 12px; padding: 2px 9px; letter-spacing: 0.14em; border-width: 1.5px; }
+      .title-wrap { padding: 14px 16px; border-width: 1.5px; box-shadow: 0 0 0 3px var(--black), 4px 4px 0 1px var(--white); }
+      .title-wrap::before { top: -8px; left: 10px; font-size: 10px; }
+      .title-wrap::after { bottom: -8px; right: 10px; font-size: 11px; }
+      .title-line-1 { font-size: clamp(16px, 5.4vw, 24px); }
+      .title-line-2 { font-size: clamp(19px, 6.4vw, 28px); }
+      .redacted-sub { font-size: 10px; letter-spacing: 0.32em; padding-left: 0.32em; }
+      .pixel-meter { gap: 4px; padding: 4px 6px; border-width: 1.5px; }
+      .whisper-line { font-size: 14px; padding: 6px 10px; border-width: 1.5px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="dust-canvas" aria-hidden="true"></canvas>
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <div class="viewport-frame" aria-hidden="true"></div>
+  <div class="frame-corner-tr" aria-hidden="true"></div>
+  <div class="frame-corner-bl" aria-hidden="true"></div>
+
+  <div class="boot-curtain" id="boot-curtain" aria-hidden="true">
+    <div>RENDSZER // KÉSZÜLTSÉG...</div>
+    <div class="boot-bar"><div class="boot-fill"></div></div>
+  </div>
+
+  <main class="hud">
+    <header class="top-bar">
+      <div class="hud-chip">
+        <span class="blink-square" aria-hidden="true"></span>
+        <span>ADÁS: KÖKI-M3</span>
+      </div>
+
+      <div class="coords-pill">47°27'49.7"N · 19°08'53.5"E</div>
+
+      <div class="hud-chip">
+        <span>JEL:</span>
+        <span id="signal-state">AKTÍV</span>
+      </div>
+    </header>
+
+    <section class="center-stage" aria-label="Nemsokára indulunk">
+      <div class="status-tag">
+        <span class="tag-bars" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>FÁZIS 01</span>
+      </div>
+
+      <div class="title-wrap" id="title-card">
+        <h1 class="hero-title">
+          <span class="title-line-1 glitch-host" id="t-line-1" data-text="NEMSOKÁRA">NEMSOKÁRA</span>
+          <span class="title-line-2 glitch-host" id="t-line-2" data-text="INDULUNK">INDULUNK</span>
+        </h1>
+        <div class="title-divider" aria-hidden="true"></div>
+        <div class="redacted-sub glitch-host" id="t-line-3" data-text="██████">██████</div>
+      </div>
+
+      <div class="loader-block">
+        <div class="pixel-meter" id="pixel-meter" aria-hidden="true">
+          <span class="active-green"></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+
+      <button type="button" class="whisper-line" id="whisper-btn" aria-label="Következő üzenet">
+        <span id="whisper-text">Maradj itt. A jel hamarosan megérkezik.</span>
+        <span class="whisper-cursor" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="hud-chip">
+        <span>ÁLLAPOT:</span>
+        <span id="bottom-status">KÉSZENLÉT</span>
+      </div>
+
+      <div class="hud-chip">
+        <span>QVALITA.HU</span>
+      </div>
+    </footer>
+  </main>
+
+  <div id="pixel-cursor" aria-hidden="true">
+    <div class="reticle-h"></div>
+    <div class="reticle-v"></div>
+    <div class="reticle-box"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Sparse slow-drifting 1-bit pixel dust on pure #000000 background
+      const canvas = document.getElementById('dust-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      let gw = 240, gh = 135;
+
+      const motes = Array.from({ length: 34 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        vy: 0.008 + Math.random() * 0.018,
+        vx: (Math.random() - 0.5) * 0.004,
+        blinkPhase: Math.random() * 6.28
+      }));
+
+      function resize() {
+        const px = window.innerWidth < 720 ? 3 : 4;
+        gw = Math.max(120, Math.ceil(window.innerWidth / px));
+        gh = Math.max(120, Math.ceil(window.innerHeight / px));
+        canvas.width = gw;
+        canvas.height = gh;
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      let lastTs = performance.now();
+      function drawDust(ts) {
+        requestAnimationFrame(drawDust);
+        if (ts - lastTs < 33) return; // calm ~30fps on pure black
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, gw, gh);
+        ctx.fillStyle = '#ffffff';
+
+        const tSec = ts * 0.001;
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          m.y -= m.vy * dt;
+          m.x += m.vx * dt;
+          if (m.y < 0) { m.y = 1; m.x = Math.random(); }
+          if (m.x < 0) m.x += 1;
+          if (m.x > 1) m.x -= 1;
+          if (Math.sin(tSec * 2.2 + m.blinkPhase) > -0.35) {
+            ctx.fillRect((m.x * gw) | 0, (m.y * gh) | 0, 1, 1);
+          }
+        }
+      }
+      requestAnimationFrame(drawDust);
+
+      // Kinetic scramble decode animation
+      const GLYPHS = '█▓▒░■□0123456789KÖKI▲▼';
+      function scrambleElement(el, finalText, durationMs = 640) {
+        const start = performance.now();
+        const len = finalText.length;
+        function tick(now) {
+          const t = Math.min(1, (now - start) / durationMs);
+          let out = '';
+          for (let i = 0; i < len; i++) {
+            const ch = finalText[i];
+            if (ch === ' ') { out += ' '; continue; }
+            const r = (i / Math.max(1, len)) * 0.7;
+            if (t >= r + 0.3) out += ch;
+            else if (t >= r) out += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            else out += '█';
+          }
+          el.textContent = out;
+          if (t < 1) requestAnimationFrame(tick);
+          else el.textContent = finalText;
+        }
+        requestAnimationFrame(tick);
+      }
+
+      const t1 = document.getElementById('t-line-1');
+      const t2 = document.getElementById('t-line-2');
+      const t3 = document.getElementById('t-line-3');
+      const hosts = [t1, t2, t3];
+
+      setTimeout(() => {
+        scrambleElement(t1, 'NEMSOKÁRA', 680);
+        scrambleElement(t2, 'INDULUNK', 760);
+      }, 480);
+
+      // Periodic pure B&W slice glitch
+      function triggerGlitch() {
+        const el = hosts[Math.floor(Math.random() * hosts.length)];
+        el.classList.add('is-glitching');
+        setTimeout(() => el.classList.remove('is-glitching'), 220);
+      }
+      setInterval(() => {
+        if (Math.random() < 0.7) triggerGlitch();
+      }, 3100);
+
+      // Flickering redacted blocks on 3rd line
+      const redChars = '█▓▒█';
+      setInterval(() => {
+        const b = ['█','█','█','█','█','█'];
+        b[Math.floor(Math.random() * b.length)] = redChars[Math.floor(Math.random() * redChars.length)];
+        const s = b.join('');
+        t3.textContent = s;
+        t3.setAttribute('data-text', s);
+      }, 320);
+
+      // Rotating eerie waiting whispers
+      const messages = [
+        'Maradj itt. A jel hamarosan megérkezik.',
+        'A sötétben már mozdult valami.',
+        'Valami már elindult a mélyben.',
+        'Ne zárd be az ablakot. Hamarosan kezdünk.',
+        'A két szint között már hallani a zúgást.'
+      ];
+      let mIdx = 0;
+      const whisperText = document.getElementById('whisper-text');
+      const whisperBtn = document.getElementById('whisper-btn');
+
+      function nextMessage() {
+        mIdx = (mIdx + 1) % messages.length;
+        scrambleElement(whisperText, messages[mIdx], 580);
+      }
+      let mTimer = setInterval(nextMessage, 6000);
+      whisperBtn.addEventListener('click', () => {
+        clearInterval(mTimer);
+        nextMessage();
+        triggerGlitch();
+        mTimer = setInterval(nextMessage, 6000);
+      });
+
+      document.getElementById('title-card').addEventListener('click', () => {
+        triggerGlitch();
+        scrambleElement(t1, 'NEMSOKÁRA', 460);
+        scrambleElement(t2, 'INDULUNK', 520);
+      });
+
+      // Rotating subtle bottom status
+      const bottomStatus = document.getElementById('bottom-status');
+      const states = ['KÉSZENLÉT', 'VÁRAKOZÁS...', 'JEL KERESÉS', 'HAMAROSAN'];
+      let sIdx = 0;
+      setInterval(() => {
+        sIdx = (sIdx + 1) % states.length;
+        scrambleElement(bottomStatus, states[sIdx], 400);
+      }, 8000);
+
+      // Custom pixel reticle cursor
+      const cursor = document.getElementById('pixel-cursor');
+      window.addEventListener('pointermove', (e) => {
+        const cx = Math.round(e.clientX / 2) * 2 - 12;
+        const cy = Math.round(e.clientY / 2) * 2 - 12;
+        cursor.style.transform = `translate(${cx}px, ${cy}px)`;
+      });
+      window.addEventListener('pointerdown', () => cursor.classList.add('is-down'));
+      window.addEventListener('pointerup', () => cursor.classList.remove('is-down'));
+
+      setTimeout(() => {
+        const c = document.getElementById('boot-curtain');
+        if (c) c.style.display = 'none';
+      }, 1050);
+    })();
+  </script>
+</body>
+</html>
