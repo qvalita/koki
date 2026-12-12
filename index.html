@@ -973,26 +973,43 @@
       .blink-square, .tag-bars span, .whisper-cursor { animation: none; }
     }
 
-    /* MOBILE GYROSCOPE PERMISSION / WARNING BANNER */
+    /* MOBILE GYROSCOPE PERMISSION / WARNING POPUP OVERLAY */
     .gyro-banner {
       position: fixed;
-      left: 50%;
-      bottom: clamp(46px, 7.5vh, 72px);
-      transform: translateX(-50%);
-      z-index: 35;
-      width: min(480px, calc(100vw - 28px));
+      inset: 0;
+      z-index: 65;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .gyro-popup-card {
+      width: min(360px, 90vw);
       background: var(--black);
       color: var(--white);
-      border: 1.5px solid var(--white);
-      box-shadow: 0 0 0 2px var(--black), 4px 4px 0 var(--white);
-      padding: 9px 11px;
-      display: none;
+      border: 2px solid var(--white);
+      box-shadow: 0 0 0 3px var(--black), 6px 6px 0 var(--white);
+      padding: 16px 18px;
+      display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
       font-family: var(--font-mono);
-      font-size: clamp(14px, 3.6vw, 18px);
+      font-size: 17px;
       letter-spacing: 0.04em;
-      line-height: 1.25;
+      line-height: 1.32;
+    }
+
+    .gyro-popup-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      border-bottom: 2px solid var(--white);
+      padding-bottom: 8px;
     }
 
     /* INSTAGRAM / IN-APP BROWSER EXTERNAL OPENER OVERLAY */
@@ -1105,13 +1122,7 @@
 
     .gyro-banner.visible {
       display: flex;
-      animation: hudReveal 0.35s steps(4) forwards;
-    }
-
-    .gyro-banner-head {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
+      animation: hudReveal 0.25s steps(3) forwards;
     }
 
     .gyro-warn-tag {
@@ -1123,15 +1134,20 @@
       font-size: 11px;
       line-height: 1.5;
       flex-shrink: 0;
-      margin-top: 2px;
     }
 
     .gyro-banner-actions {
       display: flex;
-      align-items: center;
-      justify-content: flex-end;
+      flex-direction: column;
       gap: 8px;
-      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .gyro-banner-actions .hud-chip-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 7px 10px;
+      font-size: 17px;
     }
 
     #gyro-btn {
@@ -1322,17 +1338,20 @@
     </div>
   </div>
 
-  <!-- MOBILE GYROSCOPE PERMISSION / WARNING BANNER -->
-  <aside class="gyro-banner" id="gyro-banner" role="alert" aria-live="polite">
-    <div class="gyro-banner-head">
-      <span class="gyro-warn-tag">!</span>
-      <span id="gyro-msg">A legjobb működés érdekében engedélyezd a mozgásérzékelőt — így a telefon döntögetésével irányíthatod a zseblámpát.</span>
+  <!-- MOBILE GYROSCOPE PERMISSION / WARNING POPUP -->
+  <div class="gyro-banner" id="gyro-banner" role="dialog" aria-modal="true" aria-labelledby="gyro-heading">
+    <div class="gyro-popup-card">
+      <div class="gyro-popup-title" id="gyro-heading">
+        <span class="gyro-warn-tag">!</span>
+        <span>MOZGÁSÉRZÉKELŐ</span>
+      </div>
+      <div id="gyro-msg">A legjobb működés érdekében engedélyezd a mozgásérzékelőt — így a telefon döntögetésével irányíthatod a zseblámpát.</div>
+      <div class="gyro-banner-actions">
+        <button type="button" class="hud-chip-btn iab-btn-primary interactive" id="gyro-allow-btn">ENGEDÉLYEZÉS</button>
+        <button type="button" class="hud-chip-btn iab-btn-subtle interactive" id="gyro-close-btn">KÉSŐBB</button>
+      </div>
     </div>
-    <div class="gyro-banner-actions">
-      <button type="button" class="hud-chip-btn interactive" id="gyro-allow-btn">ENGEDÉLYEZÉS</button>
-      <button type="button" class="hud-chip-btn interactive" id="gyro-close-btn" aria-label="Figyelmeztetés bezárása">[ X ]</button>
-    </div>
-  </aside>
+  </div>
 
   <!-- 10-SECOND HOLD JUMPSCARE OVERLAY -->
   <div class="jumpscare-layer" id="jumpscare-layer" aria-hidden="true">
@@ -1413,7 +1432,7 @@
       const pulses = [];
 
       // Floating pixel dust motes rising in the light shafts
-      const dust = Array.from({ length: 46 }, () => ({
+      const dust = Array.from({ length: 68 }, () => ({
         x: Math.random(),
         y: Math.random(),
         z: 0.2 + Math.random() * 0.8,
@@ -1438,10 +1457,11 @@
       function resizeCanvas() {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        // Pick chunky, crisp pixel size scaling nicely across all displays
-        const pixelScale = Math.max(3, Math.round(Math.min(vw, vh) / 215));
-        gw = Math.max(160, Math.ceil(vw / pixelScale));
-        gh = Math.max(100, Math.ceil(vh / pixelScale));
+        // High-density crisp 1-bit pixel grid (~4x finer than before while staying silky 60fps)
+        const minScale = vw < 720 ? 1.5 : 2;
+        const pixelScale = Math.max(minScale, Math.round(Math.sqrt((vw * vh) / 340000)));
+        gw = Math.max(220, Math.ceil(vw / pixelScale));
+        gh = Math.max(140, Math.ceil(vh / pixelScale));
         canvas.width = gw;
         canvas.height = gh;
         imgData = ctx.createImageData(gw, gh);
@@ -2802,6 +2822,10 @@
         hideGyroWarning();
       });
 
+      gyroBanner.addEventListener('click', (e) => {
+        if (e.target === gyroBanner) hideGyroWarning();
+      });
+
       gyroBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         if (gyro.active) {
@@ -2856,7 +2880,7 @@
         pixelCursor.classList.add('is-down');
 
         const clickedControl = e.target && e.target.closest && e.target.closest('button, .gyro-banner, .iab-overlay');
-        if (!dossierBackdrop.classList.contains('open') && !iabOverlay.classList.contains('visible') && !clickedControl) {
+        if (!dossierBackdrop.classList.contains('open') && !iabOverlay.classList.contains('visible') && !gyroBanner.classList.contains('visible') && !clickedControl) {
           pointer.down = true;
           pointer.holdTime = 0;
           pointer.holdTriggered = false;
