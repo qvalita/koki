@@ -3,11 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NEMSOKÁRA INDULUNK // KÖKI</title>
-  <meta name="description" content="Nemsokára indulunk. 47°27'49.7&quot;N · 19°08'53.5&quot;E" />
+  <title>OVERLOAD // KÖKI</title>
+  <meta name="description" content="FÁZIS 06 // OVERLOAD — 47°27'49.7&quot;N · 19°08'53.5&quot;E" />
 
   <!-- Favicon (1-bit pixelated KÖKI logo) -->
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAQKADAAQAAAABAAAAQAAAAABlmWCKAAACrUlEQVR4Ae1agY7rIAxbT/f/v7w7S7PkZdDSEKAdVHoiBBJsJ/Q66W2Px+P5/2/a52da5i/i0wvwqx3wfL7fhm3bdPm29h6vNwHA8FtIa7WUkxVj+ivQVACrtlblKjYu+fvFvwqyTjiadkAnDlXH3FaAqOu1rkBV/3xB8G2vQJT2S4AoJe+aZ3XAXSsXhXt1QJSSnjxRHzOesxkzrANAXn+mAtAIQYZ+CSphKwYr1Hoc1gEgNoq0itpVAK242gCEufUp0Fb28CuALiDxER0xRAAQJlm1W1V5L2/XKwAgrDZt7YA9oK3WugmgxC1pznVPK8I2bzcBSBIASBS+1IN17kmtR/q6vQMsoRz5SHIlubIdYAGXJKvdo2eqnctbsicXS39WgNoKKTi1cbBeBwLxjLUYcWZWAA8gjcmRJGiOjIFINsYKx72RY/N3AIkBtNp7JEr37eUoXWsuAIDUEKqJLRGh2RUgcYy2tUuAgTjJ0y6JO7snVAAA5UObo0cE5kJsTTzzpMamV0DJpw4v8TEH9kKE6Ce0AxScAle/125BHlhCBSBpjjjAC1xzIA/m6lMb694nTAAA4j31kLaEjnJ5zkiJFP4OUCJRIBU4hVZfjR3WAQoCxKPJq7Bq67keO0wAgGJ1CJCjB1gqxuaz81TMkS9MAD0I1Qc42wUKWG3Gqk9trKdyWR/znBlD3gEAGwHmDPCovR//UdKbOCcCK0mBOMc58HFu1+08hYt7UmulPncHkLCOOFRJpUAQNImn9qivNJ/GnLHdAuAQS+IsuTNAc3t5Zm79yF8lwFHyO6w3+StwB+LEuASgErOOqwNmrTx5rw6gErOOqwO08vbLTtd6262w2LyX7YDaT9zSgl1WgFICtfs+fg5ri/SqQi2Jo3jlZPeuH0NWkdnm078D/gCF6EsMmOCEUwAAAABJRU5ErkJggg==" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+
+  <!-- Open Graph / Social Link Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://qvalita.hu/" />
+  <meta property="og:title" content="OVERLOAD // KÖKI" />
+  <meta property="og:description" content="FÁZIS 06 // OVERLOAD — 47°27'49.7&quot;N · 19°08'53.5&quot;E" />
+  <meta property="og:image" content="https://qvalita.hu/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="OVERLOAD // KÖKI" />
+  <meta name="twitter:description" content="FÁZIS 06 // OVERLOAD" />
+  <meta name="twitter:image" content="https://qvalita.hu/og-image.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,8 +31,13 @@
     :root {
       --black: #000000;
       --white: #ffffff;
+      --green: #00ff55;
+      --red: #ff004c;
+      --cyan: #00ffe5;
+      --violet: #b400ff;
       --font-display: 'Press Start 2P', 'Courier New', monospace;
       --font-mono: 'VT323', 'Courier New', monospace;
+      --ov: 0.1; /* dynamic overload intensity 0..1 */
     }
 
     *, *::before, *::after {
@@ -47,23 +66,15 @@
       }
     }
 
-    /* Subtle pure black-and-white CRT scanline texture */
-    .scanlines {
+    /* Fullscreen wrapper that shakes, glitches, and progressively fades toward invisibility */
+    #scene-root {
       position: fixed;
       inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      background-image: repeating-linear-gradient(
-        0deg,
-        rgba(255, 255, 255, 0.035) 0px,
-        rgba(255, 255, 255, 0.035) 1px,
-        transparent 1px,
-        transparent 4px
-      );
+      will-change: transform, opacity, filter, clip-path;
     }
 
-    /* Sparse floating 1-bit pixel dust canvas on pure #000000 */
-    #dust-canvas {
+    /* Pixel background canvas (dust + colorful shockwaves + heavy glitch interference) */
+    #fx-canvas {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -75,6 +86,48 @@
       pointer-events: none;
     }
 
+    /* Foreground glitch-tear & blackout noise canvas (sits over HUD at high overload) */
+    #tear-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    /* CRT scanlines */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.04) 0px,
+        rgba(255, 255, 255, 0.04) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    }
+
+    /* Breathing chromatic edge aura */
+    .chroma-aura {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.24;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(0, 255, 229, 0.18), transparent 44%),
+        radial-gradient(circle at 82% 78%, rgba(255, 0, 76, 0.22), transparent 44%),
+        radial-gradient(circle at 50% 50%, rgba(0, 255, 85, 0.14), transparent 56%);
+      transition: opacity 160ms linear;
+    }
+
     /* Retro-terminal viewport border with notched corners */
     .viewport-frame {
       position: fixed;
@@ -83,7 +136,7 @@
       pointer-events: none;
       border: 2px solid var(--white);
       opacity: 0;
-      animation: frameBoot 0.6s steps(5) 0.2s forwards;
+      animation: frameBoot 0.55s steps(5) 0.18s forwards;
     }
 
     .viewport-frame::before,
@@ -102,14 +155,14 @@
 
     .viewport-frame::before { position: absolute; top: -6px; left: -6px; }
     .viewport-frame::after { position: absolute; bottom: -6px; right: -6px; }
-    .frame-corner-tr { top: 6px; right: 6px; opacity: 0; animation: frameBoot 0.6s steps(5) 0.25s forwards; }
-    .frame-corner-bl { bottom: 6px; left: 6px; opacity: 0; animation: frameBoot 0.6s steps(5) 0.25s forwards; }
+    .frame-corner-tr { top: 6px; right: 6px; opacity: 0; animation: frameBoot 0.55s steps(5) 0.22s forwards; }
+    .frame-corner-bl { bottom: 6px; left: 6px; opacity: 0; animation: frameBoot 0.55s steps(5) 0.22s forwards; }
 
     /* Boot curtain */
     .boot-curtain {
       position: fixed;
       inset: 0;
-      z-index: 50;
+      z-index: 60;
       background: var(--black);
       display: flex;
       flex-direction: column;
@@ -119,7 +172,7 @@
       font-size: clamp(18px, 2vw, 24px);
       letter-spacing: 0.2em;
       pointer-events: none;
-      animation: bootExit 0.42s steps(4) 0.5s forwards;
+      animation: bootExit 0.4s steps(4) 0.48s forwards;
     }
 
     .boot-bar {
@@ -132,8 +185,8 @@
     .boot-fill {
       height: 100%;
       width: 0%;
-      background: var(--white);
-      animation: bootProgress 0.45s steps(8) forwards;
+      background: var(--green);
+      animation: bootProgress 0.44s steps(8) forwards;
     }
 
     /* Main HUD Shell */
@@ -151,12 +204,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       font-size: clamp(15px, 1.4vw, 20px);
       letter-spacing: 0.08em;
       text-transform: uppercase;
       opacity: 0;
-      animation: hudReveal 0.45s steps(4) 0.48s forwards;
+      animation: hudReveal 0.45s steps(4) 0.45s forwards;
+    }
+
+    .top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .hud-chip {
@@ -196,18 +255,13 @@
       outline: none;
     }
 
-    .top-right-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
     .blink-square {
       display: inline-block;
       width: 9px;
       height: 9px;
-      background: var(--white);
-      animation: blinkStep 1.05s steps(2, start) infinite;
+      background: var(--red);
+      box-shadow: 0 0 8px rgba(255, 0, 76, 0.8);
+      animation: blinkStep 0.7s steps(2, start) infinite;
     }
 
     .coords-pill {
@@ -224,8 +278,8 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      gap: clamp(16px, 2.8vh, 28px);
-      padding: 12px 0;
+      gap: clamp(13px, 2.2vh, 22px);
+      padding: 8px 0;
     }
 
     .status-tag {
@@ -234,12 +288,14 @@
       gap: 10px;
       padding: 4px 14px;
       background: var(--black);
-      border: 2px solid var(--white);
+      border: 2px solid var(--red);
+      color: var(--white);
+      box-shadow: -2px 0 0 rgba(255, 0, 76, 0.75), 2px 0 0 rgba(0, 255, 229, 0.75);
       font-size: clamp(15px, 1.5vw, 20px);
       letter-spacing: 0.22em;
       text-transform: uppercase;
       opacity: 0;
-      animation: hudReveal 0.45s steps(4) 0.6s forwards;
+      animation: hudReveal 0.45s steps(4) 0.55s forwards;
     }
 
     .tag-bars {
@@ -252,13 +308,13 @@
     .tag-bars span {
       display: block;
       width: 3px;
-      background: var(--white);
-      animation: signalBar 1.3s steps(3) infinite;
+      background: var(--red);
+      animation: signalBar 0.75s steps(3) infinite;
     }
-    .tag-bars span:nth-child(1) { height: 4px; animation-delay: 0s; }
-    .tag-bars span:nth-child(2) { height: 8px; animation-delay: 0.2s; }
-    .tag-bars span:nth-child(3) { height: 12px; animation-delay: 0.4s; }
-    .tag-bars span:nth-child(4) { height: 6px; animation-delay: 0.6s; }
+    .tag-bars span:nth-child(1) { height: 6px; animation-delay: 0s; }
+    .tag-bars span:nth-child(2) { height: 12px; animation-delay: 0.15s; }
+    .tag-bars span:nth-child(3) { height: 9px; animation-delay: 0.3s; }
+    .tag-bars span:nth-child(4) { height: 12px; animation-delay: 0.45s; }
 
     /* MONUMENTAL PIXEL CARD */
     .title-wrap {
@@ -267,12 +323,16 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      padding: clamp(18px, 2.8vw, 34px) clamp(20px, 4.2vw, 54px);
-      background: var(--black);
-      border: 2px solid var(--white);
-      box-shadow: 0 0 0 4px var(--black), 6px 6px 0 2px var(--white);
+      padding: clamp(16px, 2.5vw, 30px) clamp(20px, 4vw, 52px);
+      background: rgba(0, 0, 0, var(--other-vis, 1));
+      border: 2px solid rgba(255, 255, 255, var(--other-vis, 1));
+      box-shadow:
+        0 0 0 4px rgba(0, 0, 0, var(--other-vis, 1)),
+        -3px 0 0 1px rgba(255, 0, 76, calc(0.6 * var(--other-vis, 1))),
+        3px 0 0 1px rgba(0, 255, 229, calc(0.6 * var(--other-vis, 1))),
+        6px 6px 0 2px rgba(255, 255, 255, var(--other-vis, 1));
       opacity: 0;
-      animation: titleSnap 0.6s steps(5) 0.42s forwards;
+      animation: titleSnap 0.55s steps(5) 0.4s forwards;
       max-width: 92vw;
     }
 
@@ -286,10 +346,11 @@
       font-size: 14px;
       line-height: 1.1;
       letter-spacing: 4px;
+      opacity: var(--other-vis, 1);
     }
 
     .title-wrap::after {
-      content: 'M3 // 00';
+      content: 'M3 // 06';
       position: absolute;
       bottom: -10px;
       right: 16px;
@@ -298,28 +359,29 @@
       font-size: 15px;
       line-height: 1.1;
       letter-spacing: 0.18em;
+      opacity: var(--other-vis, 1);
     }
 
     .hero-title {
       font-family: var(--font-display);
       font-weight: 400;
       text-transform: uppercase;
-      line-height: 1.32;
+      line-height: 1.28;
       color: var(--white);
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: clamp(8px, 1.4vh, 14px);
+      gap: clamp(6px, 1.1vh, 12px);
     }
 
     .title-line-1 {
-      font-size: clamp(20px, 4.5vw, 54px);
+      font-size: clamp(18px, 4.1vw, 48px);
       letter-spacing: 0.12em;
       padding-left: 0.12em;
     }
 
     .title-line-2 {
-      font-size: clamp(24px, 5.4vw, 66px);
+      font-size: clamp(22px, 5vw, 60px);
       letter-spacing: 0.16em;
       padding-left: 0.16em;
     }
@@ -328,27 +390,47 @@
       width: 100%;
       height: 2px;
       background: var(--white);
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
-    .redacted-sub {
+    /* GLITCHING GOOGLE-SYNCED COUNTDOWN */
+    .countdown-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding-top: 6px;
+      width: 100%;
+    }
+
+    .countdown-display {
       font-family: var(--font-display);
-      font-size: clamp(11px, 1.4vw, 17px);
-      letter-spacing: 0.44em;
-      padding-left: 0.44em;
-      padding-top: 4px;
+      font-size: clamp(20px, 4.2vw, 46px);
+      letter-spacing: 0.12em;
+      padding-left: 0.12em;
+      color: var(--white);
+      line-height: 1.15;
+      white-space: nowrap;
+      text-shadow: -2px 0 rgba(255, 0, 76, 0.8), 2px 0 rgba(0, 255, 229, 0.8);
     }
 
-    /* Chromatic RGB horizontal pixel-slice glitch + Phase 05 electric vibration */
+    .countdown-meta {
+      font-family: var(--font-mono);
+      font-size: clamp(13px, 1.3vw, 17px);
+      letter-spacing: 0.16em;
+      opacity: 0.85;
+      text-transform: uppercase;
+    }
+
+    /* Chromatic RGB horizontal pixel-slice glitch */
     .glitch-host {
       position: relative;
       display: inline-block;
-      animation: chromaIdle 2.8s steps(2) infinite;
     }
 
     .glitch-host.is-glitching {
-      animation: sliceJitter 0.28s steps(4) 1;
-      text-shadow: -4px 0 #ff004c, 4px 0 #00ffe5, 0 0 12px rgba(0, 255, 85, 0.45);
+      animation: sliceJitter 0.24s steps(4) 1;
+      text-shadow: -5px 0 var(--red), 5px 0 var(--cyan), 0 0 14px rgba(0, 255, 85, 0.55);
     }
 
     .glitch-host.is-glitching::before,
@@ -361,63 +443,38 @@
     }
 
     .glitch-host.is-glitching::before {
-      color: #00ffe5;
-      clip-path: inset(10% 0 54% 0);
-      transform: translateX(-7px);
+      color: var(--cyan);
+      clip-path: inset(8% 0 54% 0);
+      transform: translateX(-8px);
     }
 
     .glitch-host.is-glitching::after {
-      color: #ff004c;
+      color: var(--red);
       clip-path: inset(56% 0 8% 0);
-      transform: translateX(7px);
-    }
-
-    /* Phase 05 periodic seismic screen tremor + chromatic surge */
-    body.is-surging .hud,
-    body.is-surging .viewport-frame {
-      animation: quakeShake 0.34s steps(6) 1 !important;
-      opacity: 1 !important;
+      transform: translateX(8px);
     }
 
     body.is-surging .viewport-frame {
-      border-color: #00ff55;
-      box-shadow: -3px 0 0 rgba(255, 0, 76, 0.75), 3px 0 0 rgba(0, 255, 229, 0.75), inset 0 0 28px rgba(0, 255, 85, 0.16);
+      border-color: var(--green);
+      box-shadow: -3px 0 0 rgba(255, 0, 76, 0.85), 3px 0 0 rgba(0, 255, 229, 0.85), inset 0 0 34px rgba(255, 0, 76, 0.22);
     }
 
     body.is-surging .title-wrap {
       box-shadow:
-        0 0 0 4px var(--black),
-        -4px 0 0 1px #ff004c,
-        4px 0 0 1px #00ffe5,
-        6px 6px 0 2px #00ff55;
+        0 0 0 4px rgba(0, 0, 0, var(--other-vis, 1)),
+        -5px 0 0 1px rgba(255, 0, 76, var(--other-vis, 1)),
+        5px 0 0 1px rgba(0, 255, 229, var(--other-vis, 1)),
+        6px 6px 0 2px rgba(0, 255, 85, var(--other-vis, 1));
     }
 
-    /* Subtle colorful edge vignette breathing at Phase 05 */
-    .chroma-aura {
-      position: fixed;
-      inset: 0;
-      z-index: 3;
-      pointer-events: none;
-      opacity: 0.22;
-      background:
-        radial-gradient(circle at 20% 25%, rgba(0, 255, 229, 0.16), transparent 42%),
-        radial-gradient(circle at 80% 75%, rgba(255, 0, 76, 0.16), transparent 42%),
-        radial-gradient(circle at 50% 50%, rgba(0, 255, 85, 0.12), transparent 55%);
-      animation: auraBreath 3.2s ease-in-out infinite;
-    }
-
-    body.is-surging .chroma-aura {
-      opacity: 0.65;
-    }
-
-    /* STEPPED PIXEL LOADING BAR */
+    /* 6/6 OVERLOAD PIXEL METER */
     .loader-block {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 6px;
       opacity: 0;
-      animation: hudReveal 0.55s steps(4) 0.8s forwards;
+      animation: hudReveal 0.5s steps(4) 0.72s forwards;
     }
 
     .pixel-meter {
@@ -426,25 +483,35 @@
       padding: 6px 8px;
       border: 2px solid var(--white);
       background: var(--black);
-      box-shadow: 0 0 14px rgba(0, 255, 85, 0.18);
+      box-shadow: 0 0 18px rgba(0, 255, 85, 0.28);
     }
 
     .pixel-meter span {
       display: block;
       width: clamp(14px, 1.8vw, 18px);
       height: clamp(14px, 1.8vw, 18px);
-      background: var(--white);
-      opacity: 0.16;
-    }
-
-    .pixel-meter span.active-green {
-      background: #00ff55;
+      background: var(--green);
       opacity: 1;
-      animation: greenPulse 1.15s ease-in-out infinite;
+      animation: overloadPulse 0.9s ease-in-out infinite;
     }
 
-    .pixel-meter span.next-charge {
-      animation: sixthSpark 2.4s steps(3) infinite;
+    .pixel-meter span:nth-child(2) { animation-delay: 0.08s; }
+    .pixel-meter span:nth-child(3) { animation-delay: 0.16s; }
+    .pixel-meter span:nth-child(4) { animation-delay: 0.24s; }
+    .pixel-meter span:nth-child(5) { animation-delay: 0.32s; }
+    .pixel-meter span:nth-child(6) { animation-delay: 0.40s; }
+
+    .pixel-meter.critical span {
+      animation: criticalStrobe 0.32s steps(2) infinite;
+    }
+
+    .overload-label {
+      font-family: var(--font-display);
+      font-size: clamp(10px, 1.15vw, 13px);
+      letter-spacing: 0.36em;
+      padding-left: 0.36em;
+      color: var(--green);
+      text-shadow: -2px 0 rgba(255, 0, 76, 0.75), 2px 0 rgba(0, 255, 229, 0.75);
     }
 
     .whisper-line {
@@ -452,18 +519,18 @@
       background: var(--black);
       color: var(--white);
       border: 2px solid var(--white);
-      padding: 8px 16px;
+      padding: 7px 16px;
       font-family: var(--font-mono);
       font-size: clamp(16px, 1.7vw, 22px);
       letter-spacing: 0.06em;
       line-height: 1.3;
-      min-height: 2.4em;
+      min-height: 2.3em;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       opacity: 0;
-      animation: hudReveal 0.55s steps(4) 0.95s forwards;
+      animation: hudReveal 0.5s steps(4) 0.85s forwards;
       transition: background-color 80ms steps(2), color 80ms steps(2);
     }
 
@@ -477,7 +544,7 @@
       width: 8px;
       height: 0.95em;
       background: currentColor;
-      animation: blinkStep 0.85s steps(2, start) infinite;
+      animation: blinkStep 0.65s steps(2, start) infinite;
     }
 
     /* BOTTOM BAR */
@@ -490,7 +557,7 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       opacity: 0;
-      animation: hudReveal 0.5s steps(4) 1.05s forwards;
+      animation: hudReveal 0.45s steps(4) 0.95s forwards;
     }
 
     /* CUSTOM PIXEL RETICLE CURSOR */
@@ -541,39 +608,21 @@
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
     @keyframes blinkStep { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-    @keyframes greenPulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 10px rgba(0, 255, 85, 0.75); }
-      50% { opacity: 0.24; box-shadow: 0 0 0 rgba(0, 255, 85, 0); }
+    @keyframes overloadPulse {
+      0%, 100% { opacity: 1; background: var(--green); box-shadow: 0 0 11px rgba(0, 255, 85, 0.85); }
+      50% { opacity: 0.25; background: var(--green); box-shadow: 0 0 0 transparent; }
     }
-    @keyframes sixthSpark {
-      0%, 82%, 100% { opacity: 0.16; background: var(--white); box-shadow: none; }
-      86% { opacity: 0.65; background: #00ffe5; box-shadow: 0 0 8px rgba(0, 255, 229, 0.6); }
-      92% { opacity: 0.18; background: #ff004c; box-shadow: none; }
-    }
-    @keyframes chromaIdle {
-      0%, 88%, 100% { text-shadow: none; }
-      91% { text-shadow: -2px 0 rgba(255, 0, 76, 0.85), 2px 0 rgba(0, 255, 229, 0.85); }
-      95% { text-shadow: 2px 0 rgba(0, 255, 85, 0.75), -2px 0 rgba(180, 0, 255, 0.75); }
-    }
-    @keyframes quakeShake {
-      0%   { transform: translate(0, 0); }
-      16%  { transform: translate(-5px, 3px); }
-      33%  { transform: translate(6px, -4px); }
-      50%  { transform: translate(-4px, -3px); }
-      66%  { transform: translate(5px, 4px); }
-      83%  { transform: translate(-3px, 2px); }
-      100% { transform: translate(0, 0); }
-    }
-    @keyframes auraBreath {
-      0%, 100% { opacity: 0.18; }
-      50% { opacity: 0.34; }
+    @keyframes criticalStrobe {
+      0%   { background: var(--green); box-shadow: 0 0 12px var(--green); opacity: 1; }
+      50%  { background: var(--red);   box-shadow: 0 0 14px var(--red);   opacity: 0.85; }
+      100% { background: var(--cyan);  box-shadow: 0 0 12px var(--cyan);  opacity: 0.4; }
     }
     @keyframes signalBar { 0% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0.5); } }
     @keyframes sliceJitter {
       0% { transform: translateX(0); }
-      25% { transform: translateX(-3px); }
-      50% { transform: translateX(4px); }
-      75% { transform: translateX(-2px); }
+      25% { transform: translateX(-4px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
       100% { transform: translateX(0); }
     }
 
@@ -596,97 +645,103 @@
       .blink-square { width: 6px; height: 6px; }
       .coords-pill { display: none; }
       .status-tag { font-size: 12px; padding: 2px 9px; letter-spacing: 0.14em; border-width: 1.5px; }
-      .title-wrap { padding: 14px 16px; border-width: 1.5px; box-shadow: 0 0 0 3px var(--black), 4px 4px 0 1px var(--white); }
+      .title-wrap { padding: 12px 14px; border-width: 1.5px; box-shadow: 0 0 0 3px var(--black), 4px 4px 0 1px var(--white); }
       .title-wrap::before { top: -8px; left: 10px; font-size: 10px; }
       .title-wrap::after { bottom: -8px; right: 10px; font-size: 11px; }
-      .title-line-1 { font-size: clamp(16px, 5.4vw, 24px); }
-      .title-line-2 { font-size: clamp(19px, 6.4vw, 28px); }
-      .redacted-sub { font-size: 10px; letter-spacing: 0.32em; padding-left: 0.32em; }
+      .title-line-1 { font-size: clamp(14px, 4.8vw, 22px); }
+      .title-line-2 { font-size: clamp(17px, 5.8vw, 26px); }
+      .countdown-display { font-size: clamp(16px, 5.4vw, 26px); }
+      .countdown-meta { font-size: 12px; letter-spacing: 0.1em; }
       .pixel-meter { gap: 4px; padding: 4px 6px; border-width: 1.5px; }
       .whisper-line { font-size: 14px; padding: 6px 10px; border-width: 1.5px; }
     }
   </style>
 </head>
 <body>
-  <canvas id="dust-canvas" aria-hidden="true"></canvas>
-  <div class="scanlines" aria-hidden="true"></div>
-  <div class="chroma-aura" aria-hidden="true"></div>
+  <div id="scene-root">
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+    <div class="chroma-aura" id="chroma-aura" aria-hidden="true"></div>
+    <div class="scanlines" aria-hidden="true"></div>
 
-  <div class="viewport-frame" aria-hidden="true"></div>
-  <div class="frame-corner-tr" aria-hidden="true"></div>
-  <div class="frame-corner-bl" aria-hidden="true"></div>
+    <div class="viewport-frame" id="viewport-frame" aria-hidden="true"></div>
+    <div class="frame-corner-tr" aria-hidden="true"></div>
+    <div class="frame-corner-bl" aria-hidden="true"></div>
 
-  <div class="boot-curtain" id="boot-curtain" aria-hidden="true">
-    <div>RENDSZER // KÉSZÜLTSÉG...</div>
-    <div class="boot-bar"><div class="boot-fill"></div></div>
+    <main class="hud" id="main-hud">
+      <header class="top-bar">
+        <div class="hud-chip">
+          <span class="blink-square" aria-hidden="true"></span>
+          <span>ADÁS: KÖKI-M3</span>
+        </div>
+
+        <div class="coords-pill">47°27'49.7"N · 19°08'53.5"E</div>
+
+        <div class="top-right-group">
+          <button type="button" class="hud-chip-btn" id="audio-btn" aria-pressed="true" aria-label="Horror hangok ki- és bekapcsolása">
+            <span>HANG:</span>
+            <span id="audio-label">BE</span>
+          </button>
+          <div class="hud-chip">
+            <span>JEL:</span>
+            <span id="signal-state">OVERLOAD</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="center-stage" aria-label="Overload visszaszámláló">
+        <div class="status-tag">
+          <span class="tag-bars" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </span>
+          <span>FÁZIS 06 // OVERLOAD</span>
+        </div>
+
+        <div class="title-wrap" id="title-card">
+          <h1 class="hero-title">
+            <span class="title-line-1 glitch-host" id="t-line-1" data-text="NEMSOKÁRA">NEMSOKÁRA</span>
+            <span class="title-line-2 glitch-host" id="t-line-2" data-text="INDULUNK">INDULUNK</span>
+          </h1>
+          <div class="title-divider" aria-hidden="true"></div>
+          <div class="countdown-wrap" id="countdown-wrap">
+            <div class="countdown-display" id="countdown-el">--:--:--</div>
+            <div class="countdown-meta" id="sync-meta">SZINKRONIZÁLÁS...</div>
+          </div>
+        </div>
+
+        <div class="loader-block">
+          <div class="pixel-meter" id="pixel-meter" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+          </div>
+          <div class="overload-label" id="overload-label">OVERLOAD // 6/6</div>
+        </div>
+
+        <button type="button" class="whisper-line" id="whisper-btn" aria-label="Következő üzenet">
+          <span id="whisper-text">Maradj itt. A jel hamarosan megérkezik.</span>
+          <span class="whisper-cursor" aria-hidden="true"></span>
+        </button>
+      </section>
+
+      <footer class="bottom-bar">
+        <div class="hud-chip">
+          <span>ÁLLAPOT:</span>
+          <span id="bottom-status">OVERLOAD</span>
+        </div>
+
+        <div class="hud-chip">
+          <span>QVALITA.HU</span>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Foreground glitch-tear & blackout static canvas -->
+    <canvas id="tear-canvas" aria-hidden="true"></canvas>
   </div>
 
-  <main class="hud">
-    <header class="top-bar">
-      <div class="hud-chip">
-        <span class="blink-square" aria-hidden="true"></span>
-        <span>ADÁS: KÖKI-M3</span>
-      </div>
-
-      <div class="coords-pill">47°27'49.7"N · 19°08'53.5"E</div>
-
-      <div class="top-right-group">
-        <button type="button" class="hud-chip-btn" id="audio-btn" aria-pressed="true" aria-label="Horror hangok ki- és bekapcsolása">
-          <span>HANG:</span>
-          <span id="audio-label">BE</span>
-        </button>
-        <div class="hud-chip">
-          <span>JEL:</span>
-          <span id="signal-state">AKTÍV</span>
-        </div>
-      </div>
-    </header>
-
-    <section class="center-stage" aria-label="Nemsokára indulunk">
-      <div class="status-tag">
-        <span class="tag-bars" aria-hidden="true">
-          <span></span><span></span><span></span><span></span>
-        </span>
-        <span>FÁZIS 05</span>
-      </div>
-
-      <div class="title-wrap" id="title-card">
-        <h1 class="hero-title">
-          <span class="title-line-1 glitch-host" id="t-line-1" data-text="NEMSOKÁRA">NEMSOKÁRA</span>
-          <span class="title-line-2 glitch-host" id="t-line-2" data-text="INDULUNK">INDULUNK</span>
-        </h1>
-        <div class="title-divider" aria-hidden="true"></div>
-        <div class="redacted-sub glitch-host" id="t-line-3" data-text="██████">██████</div>
-      </div>
-
-      <div class="loader-block">
-        <div class="pixel-meter" id="pixel-meter" aria-hidden="true">
-          <span class="active-green"></span>
-          <span class="active-green"></span>
-          <span class="active-green"></span>
-          <span class="active-green"></span>
-          <span class="active-green"></span>
-          <span class="next-charge"></span>
-        </div>
-      </div>
-
-      <button type="button" class="whisper-line" id="whisper-btn" aria-label="Következő üzenet">
-        <span id="whisper-text">Maradj itt. A jel hamarosan megérkezik.</span>
-        <span class="whisper-cursor" aria-hidden="true"></span>
-      </button>
-    </section>
-
-    <footer class="bottom-bar">
-      <div class="hud-chip">
-        <span>ÁLLAPOT:</span>
-        <span id="bottom-status">KÉSZENLÉT</span>
-      </div>
-
-      <div class="hud-chip">
-        <span>QVALITA.HU</span>
-      </div>
-    </footer>
-  </main>
+  <div class="boot-curtain" id="boot-curtain" aria-hidden="true">
+    <div>FÁZIS 06 // OVERLOAD...</div>
+    <div class="boot-bar"><div class="boot-fill"></div></div>
+  </div>
 
   <div id="pixel-cursor" aria-hidden="true">
     <div class="reticle-h"></div>
@@ -694,138 +749,246 @@
     <div class="reticle-box"></div>
   </div>
 
+  <!-- __DEV_HUD_SLOT__ -->
+
   <script>
     (() => {
       'use strict';
 
-      // Charged pixel dust + colorful shockwave rings & neon glitch bars on pure #000000
-      const canvas = document.getElementById('dust-canvas');
-      const ctx = canvas.getContext('2d', { alpha: false });
-      let gw = 240, gh = 135;
+      /* =====================================================================
+         1. GOOGLE-SYNCED AUTHORITATIVE TIME ENGINE (Target: 2026-12-13 17:00 CET)
+            Uses monotonic performance.now() anchored to Google's server Date header
+            so changing the phone's local clock CANNOT fool the countdown!
+      ===================================================================== */
+      const TARGET_UTC_MS = Date.parse('2026-12-13T17:00:00+01:00');
+      const syncMetaEl = document.getElementById('sync-meta');
+      const countdownEl = document.getElementById('countdown-el');
 
+      // Time state anchored to monotonic performance.now()
+      const clock = {
+        synced: false,
+        source: 'SZINKRONIZÁLVA',
+        // serverNowMs = anchorServerMs + (performance.now() - anchorPerfMs)
+        anchorServerMs: Date.now(),
+        anchorPerfMs: performance.now(),
+        // Optional Dev override (used only in Dev build)
+        devOverrideMs: null,
+        devPaused: false
+      };
+
+      function getServerNowMs() {
+        return clock.anchorServerMs + (performance.now() - clock.anchorPerfMs);
+      }
+
+      function getRemainingMs() {
+        if (clock.devOverrideMs !== null) {
+          return Math.max(0, clock.devOverrideMs);
+        }
+        return Math.max(0, TARGET_UTC_MS - getServerNowMs());
+      }
+
+      async function syncWithGoogle() {
+        // 1) Primary: Google's own CORS-enabled endpoint exposing authoritative `Date` header
+        const t0 = performance.now();
+        try {
+          const res = await fetch('https://www.googleapis.com/discovery/v1/apis?fields=kind&_t=' + Date.now(), {
+            method: 'GET',
+            cache: 'no-store',
+            mode: 'cors'
+          });
+          const dateHdr = res.headers.get('date');
+          if (dateHdr) {
+            const parsed = Date.parse(dateHdr);
+            if (!Number.isNaN(parsed)) {
+              const rtt = performance.now() - t0;
+              clock.anchorServerMs = parsed + rtt * 0.5;
+              clock.anchorPerfMs = performance.now();
+              clock.synced = true;
+              clock.source = 'SZINKRONIZÁLVA';
+              updateSyncLabel();
+              return true;
+            }
+          }
+        } catch (_) {}
+
+        // 2) Fallback: timeapi.io UTC JSON
+        const t1 = performance.now();
+        try {
+          const res = await fetch('https://timeapi.io/api/time/current/zone?timeZone=UTC', { cache: 'no-store' });
+          const data = await res.json();
+          if (data && data.dateTime) {
+            const parsed = Date.parse(data.dateTime + 'Z');
+            if (!Number.isNaN(parsed)) {
+              const rtt = performance.now() - t1;
+              clock.anchorServerMs = parsed + rtt * 0.5;
+              clock.anchorPerfMs = performance.now();
+              clock.synced = true;
+              clock.source = 'SZINKRONIZÁLVA';
+              updateSyncLabel();
+              return true;
+            }
+          }
+        } catch (_) {}
+
+        // 3) Fallback: same-origin server Date header (GitHub Pages Fastly clock)
+        const t2 = performance.now();
+        try {
+          const res = await fetch(window.location.pathname + '?_t=' + Date.now(), {
+            method: 'HEAD',
+            cache: 'no-store'
+          });
+          const dateHdr = res.headers.get('date');
+          if (dateHdr) {
+            const parsed = Date.parse(dateHdr);
+            if (!Number.isNaN(parsed)) {
+              const rtt = performance.now() - t2;
+              clock.anchorServerMs = parsed + rtt * 0.5;
+              clock.anchorPerfMs = performance.now();
+              clock.synced = true;
+              clock.source = 'SZINKRONIZÁLVA';
+              updateSyncLabel();
+              return true;
+            }
+          }
+        } catch (_) {}
+
+        syncMetaEl.textContent = 'SZINKRON: OFFLINE · 17:00 CET';
+        return false;
+      }
+
+      function updateSyncLabel() {
+        if (clock.devOverrideMs !== null) {
+          syncMetaEl.textContent = 'DEV SZIMULÁCIÓ · 17:00 CET';
+        } else {
+          syncMetaEl.textContent = `${clock.source} · 17:00 CET`;
+        }
+      }
+
+      syncWithGoogle();
+      setInterval(syncWithGoogle, 60000);
+
+      /* =====================================================================
+         2. CONTINUOUS OVERLOAD INTENSITY CURVE (0.0 -> 1.0 as time -> 00:00:00)
+            Closer to 17:00 = exponentially heavier glitches, tremors, static,
+            and progressive disappearance until nearly invisible at the end!
+      ===================================================================== */
+      function computeOverload(remMs) {
+        if (remMs <= 0) return 1.0;
+        const sec = remMs / 1000;
+        if (sec > 14400) {
+          // 4h .. 20h -> 0.08 .. 0.24
+          return 0.08 + 0.16 * Math.max(0, 1 - (sec - 14400) / (16 * 3600));
+        } else if (sec > 3600) {
+          // 1h .. 4h -> 0.24 .. 0.44
+          return 0.24 + 0.20 * (1 - (sec - 3600) / 10800);
+        } else if (sec > 600) {
+          // 10m .. 1h -> 0.44 .. 0.66
+          return 0.44 + 0.22 * (1 - (sec - 600) / 3000);
+        } else if (sec > 60) {
+          // 1m .. 10m -> 0.66 .. 0.84
+          return 0.66 + 0.18 * (1 - (sec - 60) / 540);
+        } else {
+          // 0s .. 60s -> 0.84 .. 1.00 (total breakdown -> almost invisible!)
+          return 0.84 + 0.16 * (1 - sec / 60);
+        }
+      }
+
+      function formatCountdown(remMs) {
+        const totalSec = Math.max(0, Math.ceil(remMs / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(h)}:${pad(m)}:${pad(s)}`;
+      }
+
+      const GLITCH_DIGITS = '█▓▒░?!#0189X';
+
+      function glitchString(str, intensity) {
+        if (intensity < 0.12 && Math.random() > 0.16) return str;
+        const arr = str.split('');
+        const prob = 0.04 + Math.pow(intensity, 1.8) * 0.58;
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] === ':') {
+            if (intensity > 0.65 && Math.random() < (intensity - 0.55) * 0.7) {
+              arr[i] = Math.random() < 0.5 ? ' ' : '▓';
+            }
+            continue;
+          }
+          if (Math.random() < prob) {
+            arr[i] = GLITCH_DIGITS[(Math.random() * GLITCH_DIGITS.length) | 0];
+          }
+        }
+        return arr.join('');
+      }
+
+      /* =====================================================================
+         3. PIXEL BACKGROUND + FOREGROUND TEAR / DISINTEGRATION CANVASES
+      ===================================================================== */
+      const sceneRoot = document.getElementById('scene-root');
+      const mainHud = document.getElementById('main-hud');
+      const viewportFrame = document.getElementById('viewport-frame');
+      const chromaAura = document.getElementById('chroma-aura');
+      const pixelMeter = document.getElementById('pixel-meter');
+      const overloadLabel = document.getElementById('overload-label');
+      const titleCard = document.getElementById('title-card');
+      const collapseTargets = [
+        document.querySelector('.top-bar'),
+        document.querySelector('.bottom-bar'),
+        document.querySelector('.status-tag'),
+        document.querySelector('.hero-title'),
+        document.querySelector('.title-divider'),
+        document.querySelector('.loader-block'),
+        document.getElementById('whisper-btn'),
+        document.querySelector('.frame-corner-tr'),
+        document.querySelector('.frame-corner-bl')
+      ].filter(Boolean);
+      const jitterTargets = [
+        document.querySelector('.top-bar'),
+        document.querySelector('.bottom-bar'),
+        document.querySelector('.status-tag'),
+        document.querySelector('.hero-title'),
+        document.querySelector('.title-divider'),
+        document.querySelector('.loader-block'),
+        document.getElementById('whisper-btn')
+      ].filter(Boolean);
+
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d', { alpha: false });
+      const tearCanvas = document.getElementById('tear-canvas');
+      const tearCtx = tearCanvas.getContext('2d', { alpha: true });
+
+      let gw = 240, gh = 135;
       const SURGE_COLORS = ['#00ff55', '#00ffe5', '#ff004c', '#b400ff', '#ffffff'];
-      const motes = Array.from({ length: 48 }, (_, i) => ({
+
+      const motes = Array.from({ length: 56 }, (_, i) => ({
         x: Math.random(),
         y: Math.random(),
-        vy: 0.014 + Math.random() * 0.030,
-        vx: (Math.random() - 0.5) * 0.008,
+        vy: 0.016 + Math.random() * 0.036,
+        vx: (Math.random() - 0.5) * 0.01,
         blinkPhase: Math.random() * 6.28,
-        col: i % 5 === 0 ? SURGE_COLORS[i % 4] : '#ffffff'
+        col: i % 4 === 0 ? SURGE_COLORS[i % 4] : '#ffffff'
       }));
 
       const rings = [];
       let surgeActiveUntil = 0;
+      let currentOverload = 0.1;
 
       function resize() {
         const px = window.innerWidth < 720 ? 3 : 4;
         gw = Math.max(120, Math.ceil(window.innerWidth / px));
         gh = Math.max(120, Math.ceil(window.innerHeight / px));
-        canvas.width = gw;
-        canvas.height = gh;
+        fxCanvas.width = gw;
+        fxCanvas.height = gh;
+        tearCanvas.width = gw;
+        tearCanvas.height = gh;
       }
       resize();
       window.addEventListener('resize', resize);
 
-      let lastTs = performance.now();
-      function drawDust(ts) {
-        requestAnimationFrame(drawDust);
-        if (ts - lastTs < 28) return; // smooth ~35fps on pure black
-        const dt = Math.min(0.05, (ts - lastTs) / 1000);
-        lastTs = ts;
-
-        const isSurging = ts < surgeActiveUntil;
-
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, gw, gh);
-
-        // Expanding colorful pixelated energy shockwaves radiating from center
-        const cx = (gw / 2) | 0;
-        const cy = (gh / 2) | 0;
-        for (let rIdx = rings.length - 1; rIdx >= 0; rIdx--) {
-          const ring = rings[rIdx];
-          ring.r += ring.spd * dt;
-          if (ring.r > Math.max(gw, gh) * 0.85) {
-            rings.splice(rIdx, 1);
-            continue;
-          }
-          ctx.fillStyle = ring.col;
-          const steps = Math.max(24, Math.floor(ring.r * 2.4));
-          for (let s = 0; s < steps; s++) {
-            const ang = (s / steps) * Math.PI * 2;
-            const px = (cx + Math.cos(ang) * ring.r) | 0;
-            const py = (cy + Math.sin(ang) * ring.r) | 0;
-            if ((s & 1) === 0 && px >= 0 && px < gw && py >= 0 && py < gh) {
-              ctx.fillRect(px, py, 1, 1);
-            }
-          }
-        }
-
-        // Colorful horizontal glitch tear-bars during seismic surges
-        if (isSurging) {
-          const barCount = 5 + ((Math.random() * 5) | 0);
-          for (let b = 0; b < barCount; b++) {
-            const by = (Math.random() * gh) | 0;
-            const bw = ((0.18 + Math.random() * 0.65) * gw) | 0;
-            const bx = (Math.random() * (gw - bw)) | 0;
-            ctx.fillStyle = SURGE_COLORS[(Math.random() * SURGE_COLORS.length) | 0];
-            ctx.fillRect(bx, by, bw, 1);
-          }
-        }
-
-        // Drifting charged pixel motes
-        const tSec = ts * 0.001;
-        const speedBoost = isSurging ? 2.6 : 1.0;
-        for (let i = 0; i < motes.length; i++) {
-          const m = motes[i];
-          m.y -= m.vy * dt * speedBoost;
-          m.x += m.vx * dt * speedBoost;
-          if (m.y < 0) { m.y = 1; m.x = Math.random(); }
-          if (m.x < 0) m.x += 1;
-          if (m.x > 1) m.x -= 1;
-          if (Math.sin(tSec * 2.6 + m.blinkPhase) > -0.35) {
-            ctx.fillStyle = isSurging && (i & 1) === 0 ? SURGE_COLORS[i % 4] : m.col;
-            ctx.fillRect((m.x * gw) | 0, (m.y * gh) | 0, 1, 1);
-          }
-        }
-      }
-      requestAnimationFrame(drawDust);
-
-      // Kinetic scramble decode animation
-      const GLYPHS = '█▓▒░■□0123456789KÖKI▲▼';
-      function scrambleElement(el, finalText, durationMs = 640) {
-        const start = performance.now();
-        const len = finalText.length;
-        function tick(now) {
-          const t = Math.min(1, (now - start) / durationMs);
-          let out = '';
-          for (let i = 0; i < len; i++) {
-            const ch = finalText[i];
-            if (ch === ' ') { out += ' '; continue; }
-            const r = (i / Math.max(1, len)) * 0.7;
-            if (t >= r + 0.3) out += ch;
-            else if (t >= r) out += GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-            else out += '█';
-          }
-          el.textContent = out;
-          if (t < 1) requestAnimationFrame(tick);
-          else el.textContent = finalText;
-        }
-        requestAnimationFrame(tick);
-      }
-
-      const t1 = document.getElementById('t-line-1');
-      const t2 = document.getElementById('t-line-2');
-      const t3 = document.getElementById('t-line-3');
-      const hosts = [t1, t2, t3];
-
-      setTimeout(() => {
-        scrambleElement(t1, 'NEMSOKÁRA', 680);
-        scrambleElement(t2, 'INDULUNK', 760);
-      }, 480);
-
-      // =====================================================================
-      // BRUTAL CREEPY HORROR AUDIO ENGINE (Safari iOS/macOS + Chrome safe)
-      // =====================================================================
+      /* =====================================================================
+         4. BRUTAL CREEPY HORROR AUDIO ENGINE (Scales with Overload Intensity!)
+      ===================================================================== */
       const audioBtn = document.getElementById('audio-btn');
       const audioLabel = document.getElementById('audio-label');
 
@@ -836,8 +999,30 @@
       const horrorAudio = {
         ctx: null,
         master: null,
-        comp: null,
+        d1: null,
+        d2: null,
+        d3: null,
+        lp: null,
         enabled: true,
+        lastOvAudio: -1,
+        hasPlayedIntroCue: false,
+        recentPicks: [],
+        horrorNames: [
+          'ROZSDÁS FÉM SIKOLY',
+          'RÁDIÓ SUTTOGÁS',
+          'FORDÍTOTT FESZÜLTSÉG',
+          'FÖLDALATTI KOPOGÁS',
+          'GLITCH JELTÖRÉS',
+          'ELROMLOTT METRÓCSENGŐ',
+          'KÍSÉRTET LÉLEGZET',
+          'MÉLYSÉGI KÜRT',
+          'ÍVKISÜLÉS / GEIGER',
+          'ELHANGOLT ZENEDOBOZ',
+          'PÁNIK SZÍVVERÉS',
+          'VHS ALAGÚT-SZIRÉNA',
+          'KAROM / FÉM CSIKORGÁS',
+          'KÍSÉRTET KÓRUS'
+        ],
         isRunning() {
           return Boolean(this.ctx && this.ctx.state === 'running');
         },
@@ -847,7 +1032,6 @@
           if (!AC) return;
           this.ctx = new AC();
 
-          // Limiter compressor so intense horror stings stay punchy & crisp without clipping
           const comp = this.ctx.createDynamicsCompressor();
           comp.threshold.value = -12;
           comp.knee.value = 10;
@@ -860,7 +1044,6 @@
           master.connect(comp);
           comp.connect(this.ctx.destination);
 
-          // Continuous dark subterranean reactor / void drone (44Hz + detuned 45.7Hz beating + 132Hz shadow overtone)
           const d1 = this.ctx.createOscillator();
           d1.type = 'sawtooth';
           d1.frequency.value = 44;
@@ -874,12 +1057,12 @@
           d3.frequency.value = 132.4;
 
           const g3 = this.ctx.createGain();
-          g3.gain.value = 0.20;
+          g3.gain.value = 0.22;
 
           const lp = this.ctx.createBiquadFilter();
           lp.type = 'lowpass';
           lp.frequency.value = 210;
-          lp.Q.value = 2.4;
+          lp.Q.value = 2.6;
 
           const droneGain = this.ctx.createGain();
           droneGain.gain.value = 0.22;
@@ -896,7 +1079,20 @@
           d3.start();
 
           this.master = master;
-          this.comp = comp;
+          this.d1 = d1;
+          this.d2 = d2;
+          this.d3 = d3;
+          this.lp = lp;
+        },
+        setOverload(ov) {
+          if (!this.ctx || !this.d1 || !this.d2 || !this.d3 || !this.lp) return;
+          if (Math.abs(ov - this.lastOvAudio) < 0.02) return;
+          this.lastOvAudio = ov;
+          const now = this.ctx.currentTime;
+          this.d1.frequency.setTargetAtTime(44 + ov * 42, now, 0.15);
+          this.d2.frequency.setTargetAtTime(45.7 + ov * 49, now, 0.15);
+          this.d3.frequency.setTargetAtTime(132.4 + ov * 130, now, 0.15);
+          this.lp.frequency.setTargetAtTime(210 + ov * 950, now, 0.15);
         },
         safariKick() {
           if (!this.ctx) return;
@@ -923,9 +1119,25 @@
           if (!this.ctx) return;
           this.safariKick();
           if (this.ctx.state !== 'running') {
-            this.ctx.resume().then(() => { if (this.enabled) this.applyGain(); }).catch(() => {});
+            this.ctx.resume().then(() => {
+              if (this.enabled) {
+                this.applyGain();
+                this.scheduleIntroCue();
+              }
+            }).catch(() => {});
+          } else {
+            this.scheduleIntroCue();
           }
           this.applyGain();
+        },
+        scheduleIntroCue() {
+          if (this.hasPlayedIntroCue) return;
+          this.hasPlayedIntroCue = true;
+          setTimeout(() => {
+            if (this.enabled && this.isRunning()) {
+              this.playRandomHorror();
+            }
+          }, 950);
         },
         toggle() {
           if ('audioSession' in navigator) {
@@ -955,50 +1167,58 @@
           for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
           return buf;
         },
-        // Deep seismic bass slam + metallic shudder (synced to screen tremor)
-        playSeismicImpact() {
+        playSeismicImpact(ov = 0.2) {
           if (!this.enabled || !this.isRunning()) return;
           const now = this.ctx.currentTime;
 
-          // Sub-bass boom drop
           const sub = this.ctx.createOscillator();
           const sg = this.ctx.createGain();
           sub.type = 'sine';
-          sub.frequency.setValueAtTime(105, now);
-          sub.frequency.exponentialRampToValueAtTime(26, now + 0.55);
-          sg.gain.setValueAtTime(0.65, now);
-          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          sub.frequency.setValueAtTime(105 + ov * 45, now);
+          sub.frequency.exponentialRampToValueAtTime(24, now + 0.52);
+          sg.gain.setValueAtTime(0.55 + ov * 0.2, now);
+          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
           sub.connect(sg);
           sg.connect(this.master);
           sub.start(now);
-          sub.stop(now + 0.68);
+          sub.stop(now + 0.64);
 
-          // Metallic resonant scrape burst
           const src = this.ctx.createBufferSource();
-          src.buffer = this.makeNoiseBuffer(0.36);
+          src.buffer = this.makeNoiseBuffer(0.32);
           const bp = this.ctx.createBiquadFilter();
           bp.type = 'bandpass';
-          bp.frequency.setValueAtTime(520, now);
-          bp.frequency.exponentialRampToValueAtTime(140, now + 0.36);
-          bp.Q.value = 3.5;
+          bp.frequency.setValueAtTime(520 + ov * 900, now);
+          bp.frequency.exponentialRampToValueAtTime(140, now + 0.32);
+          bp.Q.value = 3.2;
           const ng = this.ctx.createGain();
-          ng.gain.setValueAtTime(0.38, now);
-          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          ng.gain.setValueAtTime(0.34 + ov * 0.16, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
           src.connect(bp);
           bp.connect(ng);
           ng.connect(this.master);
           src.start(now);
         },
-        // 5 distinct brutal-creepy procedural horror one-shots
-        playRandomHorror(lastIdx) {
-          if (!this.enabled || !this.isRunning()) return lastIdx;
-          let pick = Math.floor(Math.random() * 5);
-          if (pick === lastIdx) pick = (pick + 1) % 5;
+        playRandomHorror(forcedIdx) {
+          if (!this.enabled || !this.isRunning()) return -1;
+          const total = this.horrorNames.length;
+          let pick;
+          if (typeof forcedIdx === 'number' && forcedIdx >= 0 && forcedIdx < total) {
+            pick = forcedIdx;
+          } else {
+            const pool = [];
+            for (let i = 0; i < total; i++) {
+              if (!this.recentPicks.includes(i)) pool.push(i);
+            }
+            pick = pool[(Math.random() * pool.length) | 0];
+            this.recentPicks.push(pick);
+            if (this.recentPicks.length > 5) this.recentPicks.shift();
+          }
+
           const now = this.ctx.currentTime;
 
           if (pick === 0) {
-            // A. Distant Rusted Steel Subway Screech + Dissonant Tritone Wail
-            const dur = 1.65;
+            // 0: Rusted steel subway screech + tritone wail
+            const dur = 1.6;
             const src = this.ctx.createBufferSource();
             src.buffer = this.makeNoiseBuffer(dur);
             const bp = this.ctx.createBiquadFilter();
@@ -1030,8 +1250,8 @@
               o.stop(now + dur + 0.05);
             });
           } else if (pick === 1) {
-            // B. Corrupted Radio Ghost Static & Chopped Whisper Sweep
-            const dur = 1.15;
+            // 1: Corrupted radio static whisper
+            const dur = 1.1;
             const src = this.ctx.createBufferSource();
             const len = Math.floor(this.ctx.sampleRate * dur);
             const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -1056,8 +1276,8 @@
             g.connect(this.master);
             src.start(now);
           } else if (pick === 2) {
-            // C. Terrifying Reverse-Swell Horror Cluster -> Abrupt Dead Silence
-            const dur = 1.55;
+            // 2: Reverse-swell dissonant cluster -> abrupt dead cut
+            const dur = 1.5;
             [185.0, 196.0, 392.0, 415.3].forEach((f) => {
               const o = this.ctx.createOscillator();
               const g = this.ctx.createGain();
@@ -1078,24 +1298,23 @@
               o.stop(now + dur + 0.02);
             });
           } else if (pick === 3) {
-            // D. Three Hollow Subterranean Knocks / Heavy Footsteps in the Dark
+            // 3: Three hollow subterranean knocks
             [0.0, 0.44, 0.92].forEach((off, idx) => {
               const o = this.ctx.createOscillator();
               const g = this.ctx.createGain();
               o.type = 'triangle';
               o.frequency.setValueAtTime(115 - idx * 8, now + off);
               o.frequency.exponentialRampToValueAtTime(34, now + off + 0.16);
-              const amp = 0.48 - idx * 0.08;
-              g.gain.setValueAtTime(amp, now + off);
+              g.gain.setValueAtTime(0.48 - idx * 0.08, now + off);
               g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.28);
               o.connect(g);
               g.connect(this.master);
               o.start(now + off);
               o.stop(now + off + 0.30);
             });
-          } else {
-            // E. Unsettling Glitch Signal Screech + Sudden Pitch Collapse
-            const dur = 0.52;
+          } else if (pick === 4) {
+            // 4: Glitch signal screech + pitch collapse
+            const dur = 0.5;
             const o = this.ctx.createOscillator();
             const g = this.ctx.createGain();
             o.type = 'square';
@@ -1110,14 +1329,313 @@
             o.start(now);
             o.stop(now + dur + 0.03);
             triggerGlitch();
+          } else if (pick === 5) {
+            // 5: Corrupted Metro Door Chime (warping sickeningly flat + pneumatic hiss)
+            const notes = [
+              { t: 0.0,  f0: 659.25, f1: 642.0, d: 0.34, amp: 0.18 },
+              { t: 0.32, f0: 523.25, f1: 392.0, d: 1.15, amp: 0.20 },
+              { t: 0.34, f0: 554.37, f1: 369.99, d: 1.12, amp: 0.11 }
+            ];
+            notes.forEach((n) => {
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(n.f0, now + n.t);
+              o.frequency.exponentialRampToValueAtTime(n.f1, now + n.t + n.d);
+              g.gain.setValueAtTime(0.001, now + n.t);
+              g.gain.linearRampToValueAtTime(n.amp, now + n.t + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+              o.connect(g);
+              g.connect(this.master);
+              o.start(now + n.t);
+              o.stop(now + n.t + n.d + 0.04);
+            });
+            const hiss = this.ctx.createBufferSource();
+            hiss.buffer = this.makeNoiseBuffer(0.95);
+            const hp = this.ctx.createBiquadFilter();
+            hp.type = 'highpass';
+            hp.frequency.setValueAtTime(2200, now + 0.45);
+            const hg = this.ctx.createGain();
+            hg.gain.setValueAtTime(0.001, now + 0.45);
+            hg.gain.linearRampToValueAtTime(0.14, now + 0.52);
+            hg.gain.exponentialRampToValueAtTime(0.001, now + 1.38);
+            hiss.connect(hp);
+            hp.connect(hg);
+            hg.connect(this.master);
+            hiss.start(now + 0.45);
+          } else if (pick === 6) {
+            // 6: Ghostly Formant Breath / Disembodied Tunnel Whisper
+            const dur = 1.95;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.makeNoiseBuffer(dur);
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.001, now);
+            env.gain.linearRampToValueAtTime(0.42, now + 0.48);
+            env.gain.linearRampToValueAtTime(0.28, now + 1.15);
+            env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+            const f1 = this.ctx.createBiquadFilter();
+            f1.type = 'bandpass';
+            f1.Q.value = 11.0;
+            f1.frequency.setValueAtTime(320, now);
+            f1.frequency.exponentialRampToValueAtTime(790, now + 0.72);
+            f1.frequency.exponentialRampToValueAtTime(290, now + dur);
+
+            const f2 = this.ctx.createBiquadFilter();
+            f2.type = 'bandpass';
+            f2.Q.value = 14.0;
+            f2.frequency.setValueAtTime(1180, now);
+            f2.frequency.exponentialRampToValueAtTime(2420, now + 0.68);
+            f2.frequency.exponentialRampToValueAtTime(920, now + dur);
+
+            src.connect(f1);
+            src.connect(f2);
+            f1.connect(env);
+            f2.connect(env);
+            env.connect(this.master);
+            src.start(now);
+          } else if (pick === 7) {
+            // 7: Abyssal Leviathan Foghorn / Sub-Roar
+            const dur = 2.4;
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.Q.value = 4.2;
+            lp.frequency.setValueAtTime(135, now);
+            lp.frequency.exponentialRampToValueAtTime(720, now + 1.05);
+            lp.frequency.exponentialRampToValueAtTime(110, now + dur);
+
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.001, now);
+            env.gain.linearRampToValueAtTime(0.26, now + 0.65);
+            env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            lp.connect(env);
+            env.connect(this.master);
+
+            [36.71, 55.0, 58.27, 116.54].forEach((f, idx) => {
+              const o = this.ctx.createOscillator();
+              o.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+              o.frequency.setValueAtTime(f, now);
+              o.frequency.linearRampToValueAtTime(f * 0.92, now + dur);
+              o.connect(lp);
+              o.start(now);
+              o.stop(now + dur + 0.05);
+            });
+          } else if (pick === 8) {
+            // 8: High-Voltage Electric Arc / Geiger Zaps
+            const zaps = 9 + ((Math.random() * 6) | 0);
+            let t = 0;
+            for (let i = 0; i < zaps; i++) {
+              const step = 0.025 + Math.random() * 0.095;
+              t += step;
+              const zDur = 0.022 + Math.random() * 0.032;
+              const src = this.ctx.createBufferSource();
+              src.buffer = this.makeNoiseBuffer(zDur);
+              const hp = this.ctx.createBiquadFilter();
+              hp.type = 'bandpass';
+              hp.frequency.setValueAtTime(1600 + Math.random() * 2800, now + t);
+              hp.Q.value = 3.5;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.32 + Math.random() * 0.16, now + t);
+              g.gain.exponentialRampToValueAtTime(0.001, now + t + zDur);
+              src.connect(hp);
+              hp.connect(g);
+              g.connect(this.master);
+              src.start(now + t);
+            }
+            const buzz = this.ctx.createOscillator();
+            const bg = this.ctx.createGain();
+            buzz.type = 'sawtooth';
+            buzz.frequency.setValueAtTime(120, now);
+            bg.gain.setValueAtTime(0.001, now);
+            bg.gain.linearRampToValueAtTime(0.12, now + 0.05);
+            bg.gain.exponentialRampToValueAtTime(0.001, now + t + 0.15);
+            buzz.connect(bg);
+            bg.connect(this.master);
+            buzz.start(now);
+            buzz.stop(now + t + 0.18);
+            triggerGlitch();
+          } else if (pick === 9) {
+            // 9: Haunted Detuned Music-Box Plucks
+            const melody = [1046.5, 987.77, 783.99, 698.46];
+            melody.forEach((f, idx) => {
+              const off = idx * (0.31 + idx * 0.04);
+              const d = 0.85 + idx * 0.18;
+              const o = this.ctx.createOscillator();
+              const o2 = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o2.type = 'triangle';
+              const sag = idx === 3 ? 0.84 : (0.97 - idx * 0.025);
+              o.frequency.setValueAtTime(f, now + off);
+              o.frequency.exponentialRampToValueAtTime(f * sag, now + off + d);
+              o2.frequency.setValueAtTime(f * 2.01, now + off);
+              o2.frequency.exponentialRampToValueAtTime(f * 2.01 * sag, now + off + d);
+
+              const g2 = this.ctx.createGain();
+              g2.gain.value = 0.25;
+
+              g.gain.setValueAtTime(0.001, now + off);
+              g.gain.linearRampToValueAtTime(0.16, now + off + 0.01);
+              g.gain.exponentialRampToValueAtTime(0.001, now + off + d);
+
+              o.connect(g);
+              o2.connect(g2);
+              g2.connect(g);
+              g.connect(this.master);
+              o.start(now + off);
+              o2.start(now + off);
+              o.stop(now + off + d + 0.04);
+              o2.stop(now + off + d + 0.04);
+            });
+          } else if (pick === 10) {
+            // 10: Deep Dread Heartbeat Double-Thumps (accelerating slightly)
+            const beats = [0.0, 0.21, 0.86, 1.05, 1.62, 1.79];
+            beats.forEach((off, idx) => {
+              const isSecond = (idx % 2 === 1);
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(isSecond ? 84 : 68, now + off);
+              o.frequency.exponentialRampToValueAtTime(26, now + off + 0.17);
+              g.gain.setValueAtTime(isSecond ? 0.42 : 0.56, now + off);
+              g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.22);
+              o.connect(g);
+              g.connect(this.master);
+              o.start(now + off);
+              o.stop(now + off + 0.25);
+
+              // Subtle midrange chest thump so iPhone speakers carry it
+              const m = this.ctx.createOscillator();
+              const mg = this.ctx.createGain();
+              m.type = 'triangle';
+              m.frequency.setValueAtTime(isSecond ? 175 : 145, now + off);
+              m.frequency.exponentialRampToValueAtTime(62, now + off + 0.11);
+              mg.gain.setValueAtTime(0.14, now + off);
+              mg.gain.exponentialRampToValueAtTime(0.001, now + off + 0.12);
+              m.connect(mg);
+              mg.connect(this.master);
+              m.start(now + off);
+              m.stop(now + off + 0.14);
+            });
+          } else if (pick === 11) {
+            // 11: Warped VHS Tape-Chew Underground Siren
+            const dur = 2.15;
+            const o = this.ctx.createOscillator();
+            const lfo = this.ctx.createOscillator();
+            const lfoGain = this.ctx.createGain();
+            const bp = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(420, now);
+            o.frequency.linearRampToValueAtTime(690, now + 0.65);
+            o.frequency.linearRampToValueAtTime(510, now + 1.05);
+            o.frequency.exponentialRampToValueAtTime(135, now + dur);
+
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(7.5, now);
+            lfo.frequency.linearRampToValueAtTime(2.2, now + dur);
+            lfoGain.gain.value = 26;
+            lfo.connect(lfoGain);
+            lfoGain.connect(o.frequency);
+
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(760, now);
+            bp.frequency.exponentialRampToValueAtTime(260, now + dur);
+            bp.Q.value = 3.6;
+
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.22, now + 0.25);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+            o.connect(bp);
+            bp.connect(g);
+            g.connect(this.master);
+            o.start(now);
+            lfo.start(now);
+            o.stop(now + dur + 0.04);
+            lfo.stop(now + dur + 0.04);
+          } else if (pick === 12) {
+            // 12: Bone-chilling Metal Claw / Chalk Scrape (FM + resonant screech)
+            const dur = 1.25;
+            const carrier = this.ctx.createOscillator();
+            const mod = this.ctx.createOscillator();
+            const modG = this.ctx.createGain();
+            const bp = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+
+            carrier.type = 'sine';
+            carrier.frequency.setValueAtTime(1580, now);
+            carrier.frequency.exponentialRampToValueAtTime(2680, now + 0.55);
+            carrier.frequency.exponentialRampToValueAtTime(1120, now + dur);
+
+            mod.type = 'sawtooth';
+            mod.frequency.setValueAtTime(185, now);
+            mod.frequency.linearRampToValueAtTime(340, now + dur);
+            modG.gain.value = 420;
+            mod.connect(modG);
+            modG.connect(carrier.frequency);
+
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(2200, now);
+            bp.Q.value = 6.0;
+
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.15, now + 0.14);
+            g.gain.linearRampToValueAtTime(0.18, now + 0.62);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+            carrier.connect(bp);
+            bp.connect(g);
+            g.connect(this.master);
+            carrier.start(now);
+            mod.start(now);
+            carrier.stop(now + dur + 0.04);
+            mod.stop(now + dur + 0.04);
+          } else {
+            // 13: Dissonant Ghost Choir Swell (minor-second vocal cluster)
+            const dur = 2.3;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(520, now);
+            bp.frequency.exponentialRampToValueAtTime(980, now + 1.2);
+            bp.frequency.exponentialRampToValueAtTime(420, now + dur);
+            bp.Q.value = 4.5;
+
+            const env = this.ctx.createGain();
+            env.gain.setValueAtTime(0.001, now);
+            env.gain.linearRampToValueAtTime(0.24, now + 0.9);
+            env.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            bp.connect(env);
+            env.connect(this.master);
+
+            const vib = this.ctx.createOscillator();
+            const vibG = this.ctx.createGain();
+            vib.frequency.value = 5.4;
+            vibG.gain.value = 4.5;
+            vib.connect(vibG);
+            vib.start(now);
+            vib.stop(now + dur + 0.04);
+
+            [220.0, 233.08, 311.13, 466.16].forEach((f) => {
+              const o = this.ctx.createOscillator();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(f, now);
+              o.frequency.linearRampToValueAtTime(f * 0.96, now + dur);
+              vibG.connect(o.frequency);
+              o.connect(bp);
+              o.start(now);
+              o.stop(now + dur + 0.04);
+            });
           }
+
           return pick;
         }
       };
 
       function handleAudioUnlock(e) {
         if (!horrorAudio.enabled) return;
-        if (e && e.target && e.target.closest && e.target.closest('#audio-btn')) return;
+        if (e && e.target && e.target.closest && e.target.closest('#audio-btn, #dev-panel')) return;
         horrorAudio.unlock();
       }
       ['touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach((ev) => {
@@ -1133,77 +1651,98 @@
         horrorAudio.toggle();
       });
 
-      // Periodic random brutal-creepy horror stings every ~4.5 - 9.5 seconds
-      let lastHorrorPick = -1;
-      (function scheduleHorrorSound() {
-        const delay = 4500 + Math.random() * 5000;
-        setTimeout(() => {
-          lastHorrorPick = horrorAudio.playRandomHorror(lastHorrorPick);
-          scheduleHorrorSound();
-        }, delay);
-      })();
+      /* =====================================================================
+         5. TEXT SCRAMBLE, GLITCH & SEISMIC SURGES
+      ===================================================================== */
+      const GLYPHS = '█▓▒░■□0123456789KÖKI▲▼';
+      function scrambleElement(el, finalText, durationMs = 600) {
+        const start = performance.now();
+        const len = finalText.length;
+        function tick(now) {
+          const t = Math.min(1, (now - start) / durationMs);
+          let out = '';
+          for (let i = 0; i < len; i++) {
+            const ch = finalText[i];
+            if (ch === ' ') { out += ' '; continue; }
+            const r = (i / Math.max(1, len)) * 0.7;
+            if (t >= r + 0.3) out += ch;
+            else if (t >= r) out += GLYPHS[(Math.random() * GLYPHS.length) | 0];
+            else out += '█';
+          }
+          el.textContent = out;
+          if (t < 1) requestAnimationFrame(tick);
+          else el.textContent = finalText;
+        }
+        requestAnimationFrame(tick);
+      }
 
-      // Periodic chromatic glitch + seismic tremor surge (Phase 05 tension!)
+      const t1 = document.getElementById('t-line-1');
+      const t2 = document.getElementById('t-line-2');
+      const hosts = [t1, t2];
+      let introScrambleDone = false;
+
+      setTimeout(() => {
+        scrambleElement(t1, 'NEMSOKÁRA', 620);
+        scrambleElement(t2, 'INDULUNK', 700);
+        setTimeout(() => { introScrambleDone = true; }, 740);
+      }, 450);
+
       function triggerGlitch() {
-        const el = hosts[Math.floor(Math.random() * hosts.length)];
+        const el = hosts[(Math.random() * hosts.length) | 0];
         el.classList.add('is-glitching');
-        setTimeout(() => el.classList.remove('is-glitching'), 280);
+        setTimeout(() => el.classList.remove('is-glitching'), 240);
       }
 
       function triggerSeismicSurge() {
         const now = performance.now();
-        surgeActiveUntil = now + 360;
-        document.body.classList.remove('is-surging');
-        void document.body.offsetWidth;
+        surgeActiveUntil = now + 340 + currentOverload * 240;
         document.body.classList.add('is-surging');
-        horrorAudio.playSeismicImpact();
+        horrorAudio.playSeismicImpact(currentOverload);
 
         hosts.forEach((h) => {
           h.classList.add('is-glitching');
-          setTimeout(() => h.classList.remove('is-glitching'), 280);
+          setTimeout(() => h.classList.remove('is-glitching'), 260);
         });
 
-        // Spawn twin colorful pixelated shockwave rings
-        rings.push({ r: 6, spd: 110, col: '#00ff55' });
-        rings.push({ r: 2, spd: 82, col: Math.random() < 0.5 ? '#00ffe5' : '#ff004c' });
-        if (rings.length > 6) rings.splice(0, rings.length - 6);
+        rings.push({ r: 6, spd: 115 + currentOverload * 80, col: '#00ff55' });
+        rings.push({ r: 2, spd: 86 + currentOverload * 60, col: Math.random() < 0.5 ? '#00ffe5' : '#ff004c' });
+        if (rings.length > 8) rings.splice(0, rings.length - 8);
 
         setTimeout(() => {
           document.body.classList.remove('is-surging');
-        }, 360);
+        }, 320);
       }
 
-      // First surge shortly after boot, then irregular tense tremors every ~3.2-5.5s
-      setTimeout(triggerSeismicSurge, 2100);
+      // Dynamic surge scheduler: intervals shrink dramatically as overload approaches 1.0!
+      setTimeout(triggerSeismicSurge, 1900);
       (function scheduleNextSurge() {
-        const delay = 3200 + Math.random() * 2600;
+        const minGap = Math.max(420, 3600 * (1 - currentOverload * 0.88));
+        const spread = Math.max(300, 2600 * (1 - currentOverload * 0.85));
         setTimeout(() => {
           triggerSeismicSurge();
           scheduleNextSurge();
+        }, minGap + Math.random() * spread);
+      })();
+
+      // Dynamic horror one-shot scheduler (14 distinct horror cues, ramps up with overload)
+      (function scheduleHorrorSound() {
+        const delay = Math.max(1200, (3400 - currentOverload * 2100)) + Math.random() * (2800 * (1 - currentOverload * 0.55));
+        setTimeout(() => {
+          horrorAudio.playRandomHorror();
+          if (currentOverload > 0.62 && Math.random() < 0.28) {
+            setTimeout(() => horrorAudio.playRandomHorror(), 550 + Math.random() * 500);
+          }
+          scheduleHorrorSound();
         }, delay);
       })();
 
-      setInterval(() => {
-        if (Math.random() < 0.75) triggerGlitch();
-      }, 2200);
-
-      // Flickering redacted blocks on 3rd line
-      const redChars = '█▓▒█';
-      setInterval(() => {
-        const b = ['█','█','█','█','█','█'];
-        b[Math.floor(Math.random() * b.length)] = redChars[Math.floor(Math.random() * redChars.length)];
-        const s = b.join('');
-        t3.textContent = s;
-        t3.setAttribute('data-text', s);
-      }, 260);
-
-      // Rotating high-tension pre-launch whispers
+      // Rotating urgent messages
       const messages = [
-        'Már majdnem itt van. Érzed a rezgést?',
         'Maradj itt. A jel hamarosan megérkezik.',
-        'Az utolsó fázis előtt állunk. Ne mozdulj.',
-        'A falak már remegnek. Már csak egy lépés.',
-        'Valami hatalmas készül a mélyben.'
+        'Rendszer túlterhelve. A jel mindjárt áttör.',
+        'A falak már remegnek. Nincs visszaút.',
+        'Ne zárd be az ablakot. 17:00-kor minden megváltozik.',
+        'OVERLOAD. A két szint összeér.'
       ];
       let mIdx = 0;
       const whisperText = document.getElementById('whisper-text');
@@ -1211,7 +1750,7 @@
 
       function nextMessage() {
         mIdx = (mIdx + 1) % messages.length;
-        scrambleElement(whisperText, messages[mIdx], 560);
+        scrambleElement(whisperText, messages[mIdx], 520);
       }
       let mTimer = setInterval(nextMessage, 5400);
       whisperBtn.addEventListener('click', () => {
@@ -1223,18 +1762,15 @@
 
       document.getElementById('title-card').addEventListener('click', () => {
         triggerSeismicSurge();
-        scrambleElement(t1, 'NEMSOKÁRA', 460);
-        scrambleElement(t2, 'INDULUNK', 520);
       });
 
-      // Rotating high-tension bottom status
       const bottomStatus = document.getElementById('bottom-status');
-      const states = ['FESZÜLTSÉG NŐ', '83% · KÖZELEG', 'TÚLTERHELÉS', 'MÁR CSAK EGY LÉPÉS'];
+      const states = ['OVERLOAD', 'KRITIKUS SZINT', '6/6 TELÍTETT', 'JEL ÁTTÖRÉS'];
       let sIdx = 0;
       setInterval(() => {
         sIdx = (sIdx + 1) % states.length;
-        scrambleElement(bottomStatus, states[sIdx], 400);
-      }, 6200);
+        scrambleElement(bottomStatus, states[sIdx], 380);
+      }, 5800);
 
       // Custom pixel reticle cursor
       const cursor = document.getElementById('pixel-cursor');
@@ -1249,8 +1785,231 @@
       setTimeout(() => {
         const c = document.getElementById('boot-curtain');
         if (c) c.style.display = 'none';
-      }, 1050);
+      }, 980);
+
+      /* =====================================================================
+         6. MAIN PROGRESSIVE-OVERLOAD RENDER & DISINTEGRATION LOOP
+      ===================================================================== */
+      let lastTs = performance.now();
+      let lastClockTick = 0;
+
+      function renderLoop(ts) {
+        requestAnimationFrame(renderLoop);
+        if (ts - lastTs < 28) return; // smooth ~35fps
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        // Tick down dev override smoothly when playing
+        if (clock.devOverrideMs !== null && !clock.devPaused) {
+          clock.devOverrideMs = Math.max(0, clock.devOverrideMs - dt * 1000);
+        }
+
+        const remMs = getRemainingMs();
+        const ov = computeOverload(remMs);
+        currentOverload = ov;
+
+        document.documentElement.style.setProperty('--ov', ov.toFixed(3));
+        horrorAudio.setOverload(ov);
+        pixelMeter.classList.toggle('critical', ov > 0.62);
+
+        // Keep remaining time ALWAYS clean & readable; glitch all OTHER text elements!
+        const clockInterval = Math.max(55, 220 - ov * 165);
+        if (ts - lastClockTick >= clockInterval) {
+          lastClockTick = ts;
+          const clean = formatCountdown(remMs);
+          countdownEl.textContent = clean;
+
+          if (introScrambleDone) {
+            if (ov > 0.24) {
+              const g1 = glitchString('NEMSOKÁRA', ov);
+              const g2 = glitchString('INDULUNK', ov);
+              t1.textContent = g1;
+              t1.setAttribute('data-text', g1);
+              t2.textContent = g2;
+              t2.setAttribute('data-text', g2);
+            } else {
+              t1.textContent = 'NEMSOKÁRA';
+              t1.setAttribute('data-text', 'NEMSOKÁRA');
+              t2.textContent = 'INDULUNK';
+              t2.setAttribute('data-text', 'INDULUNK');
+            }
+          }
+
+          if (ov > 0.55) {
+            overloadLabel.textContent = Math.random() < (ov - 0.45) ? '███OVERLOAD███' : `OVERLOAD // ${Math.round(ov * 100)}%`;
+          } else {
+            overloadLabel.textContent = 'OVERLOAD // 6/6';
+          }
+
+          if (Math.random() < ov * 0.42) {
+            triggerGlitch();
+          }
+        }
+
+        const isSurging = ts < surgeActiveUntil;
+
+        // 1) Continuous tremor & chromatic jitter on everything EXCEPT the readable countdown
+        const shakeBase = isSurging ? (4 + ov * 14) : (ov > 0.35 ? Math.pow((ov - 0.35) / 0.65, 1.8) * 11 : 0);
+        if (shakeBase > 0.25) {
+          const sx = Math.round((Math.random() - 0.5) * 2 * shakeBase);
+          const sy = Math.round((Math.random() - 0.5) * 2 * shakeBase);
+          const skew = ov > 0.65 ? ((Math.random() - 0.5) * (ov - 0.65) * 10).toFixed(2) : '0';
+          const heavyTf = `translate3d(${sx}px, ${sy}px, 0) skewX(${skew}deg)`;
+          for (let i = 0; i < jitterTargets.length; i++) {
+            jitterTargets[i].style.transform = heavyTf;
+          }
+          viewportFrame.style.transform = heavyTf;
+          fxCanvas.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
+        } else {
+          for (let i = 0; i < jitterTargets.length; i++) {
+            jitterTargets[i].style.transform = '';
+          }
+          viewportFrame.style.transform = '';
+          fxCanvas.style.transform = '';
+        }
+
+        // 2) Progressive disappearance & signal collapse on everything EXCEPT the countdown!
+        let hudOpacity = 1.0;
+        let clipStyle = '';
+        if (ov > 0.48) {
+          const collapse = (ov - 0.48) / 0.52; // 0 -> 1 over last ~45m down to 0s
+          const baseVis = Math.max(0.055, 1.0 - Math.pow(collapse, 1.45) * 0.945);
+          const dropout = Math.random() < (collapse * 0.68) ? (0.12 + Math.random() * 0.55) : 1.0;
+          hudOpacity = Math.max(0.03, baseVis * dropout);
+
+          if (collapse > 0.35 && Math.random() < collapse * 0.72) {
+            const topCut = Math.floor(Math.random() * collapse * 44);
+            const botCut = Math.floor(Math.random() * collapse * 44);
+            clipStyle = `inset(${topCut}% 0 ${botCut}% 0)`;
+          }
+        }
+        const opStr = hudOpacity.toFixed(3);
+        for (let i = 0; i < collapseTargets.length; i++) {
+          collapseTargets[i].style.opacity = opStr;
+          collapseTargets[i].style.clipPath = clipStyle;
+        }
+        titleCard.style.setProperty('--other-vis', opStr);
+        viewportFrame.style.opacity = Math.max(0.02, hudOpacity * 0.92).toFixed(3);
+        syncMetaEl.style.opacity = Math.max(0.25, hudOpacity * 0.85).toFixed(3);
+
+        // Chromatic RGB split shadow on title escalates continuously
+        const rgbSplit = (1.5 + Math.pow(ov, 1.7) * 14).toFixed(1);
+        t1.style.textShadow = `-${rgbSplit}px 0 rgba(255,0,76,${(0.35 + ov * 0.65).toFixed(2)}), ${rgbSplit}px 0 rgba(0,255,229,${(0.35 + ov * 0.65).toFixed(2)})`;
+        t2.style.textShadow = `${rgbSplit}px 0 rgba(0,255,85,${(0.3 + ov * 0.65).toFixed(2)}), -${rgbSplit}px 0 rgba(180,0,255,${(0.3 + ov * 0.65).toFixed(2)})`;
+        chromaAura.style.opacity = Math.max(0.04, (0.20 + ov * 0.50) * (isSurging ? 1.4 : 1.0) * (ov > 0.85 ? hudOpacity * 2.2 : 1.0)).toFixed(2);
+
+        // 3) Background pixel canvas (dust + rings + glitch streaks)
+        fxCtx.fillStyle = '#000000';
+        fxCtx.fillRect(0, 0, gw, gh);
+
+        const cx = (gw / 2) | 0;
+        const cy = (gh / 2) | 0;
+        for (let rIdx = rings.length - 1; rIdx >= 0; rIdx--) {
+          const ring = rings[rIdx];
+          ring.r += ring.spd * dt;
+          if (ring.r > Math.max(gw, gh) * 0.85) {
+            rings.splice(rIdx, 1);
+            continue;
+          }
+          fxCtx.fillStyle = ring.col;
+          const steps = Math.max(24, Math.floor(ring.r * 2.4));
+          for (let s = 0; s < steps; s += 2) {
+            const ang = (s / steps) * Math.PI * 2;
+            const px = (cx + Math.cos(ang) * ring.r) | 0;
+            const py = (cy + Math.sin(ang) * ring.r) | 0;
+            if (px >= 0 && px < gw && py >= 0 && py < gh) {
+              fxCtx.fillRect(px, py, 1, 1);
+            }
+          }
+        }
+
+        // Background neon tear bars escalate continuously with overload
+        const bgBars = (isSurging ? 6 : 0) + Math.floor(Math.pow(ov, 1.5) * 18);
+        for (let b = 0; b < bgBars; b++) {
+          const by = (Math.random() * gh) | 0;
+          const bw = ((0.12 + Math.random() * 0.72) * gw) | 0;
+          const bx = (Math.random() * (gw - bw)) | 0;
+          fxCtx.fillStyle = SURGE_COLORS[(Math.random() * SURGE_COLORS.length) | 0];
+          fxCtx.fillRect(bx, by, bw, 1);
+        }
+
+        const tSec = ts * 0.001;
+        const speedBoost = 1.0 + ov * 4.2 + (isSurging ? 2.0 : 0);
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          m.y -= m.vy * dt * speedBoost;
+          m.x += m.vx * dt * speedBoost;
+          if (m.y < 0) { m.y = 1; m.x = Math.random(); }
+          if (m.x < 0) m.x += 1;
+          if (m.x > 1) m.x -= 1;
+          if (Math.sin(tSec * (2.5 + ov * 6) + m.blinkPhase) > -0.35) {
+            fxCtx.fillStyle = (isSurging || ov > 0.5) && (i & 1) === 0 ? SURGE_COLORS[i % 4] : m.col;
+            fxCtx.fillRect((m.x * gw) | 0, (m.y * gh) | 0, 1, 1);
+          }
+        }
+
+        // 4) Foreground glitch-tear & blackout static canvas (swallows screen as ov -> 1.0!)
+        tearCtx.clearRect(0, 0, gw, gh);
+        if (ov > 0.25 || isSurging) {
+          const fgIntensity = Math.max(isSurging ? 0.35 : 0, (ov - 0.22) / 0.78);
+
+          // Pitch-black horizontal erasure bars cutting across the UI to make it vanish!
+          const blackBands = Math.floor(Math.pow(fgIntensity, 1.6) * 42);
+          tearCtx.fillStyle = '#000000';
+          for (let i = 0; i < blackBands; i++) {
+            const by = (Math.random() * gh) | 0;
+            const bh = 1 + ((Math.random() * (2 + fgIntensity * 14)) | 0);
+            tearCtx.fillRect(0, by, gw, bh);
+          }
+
+          // Jagged chromatic static pixels & razor-thin neon interference streaks
+          const neonBars = Math.floor(fgIntensity * (isSurging ? 14 : 9));
+          for (let i = 0; i < neonBars; i++) {
+            const by = (Math.random() * gh) | 0;
+            const bw = ((0.06 + Math.random() * 0.5) * gw) | 0;
+            const bx = (Math.random() * (gw - bw)) | 0;
+            tearCtx.fillStyle = SURGE_COLORS[(Math.random() * SURGE_COLORS.length) | 0];
+            tearCtx.fillRect(bx, by, bw, 1);
+          }
+
+          // Sparse crackling static speckles over the collapsing signal
+          const specks = Math.floor(Math.pow(fgIntensity, 2.0) * 260);
+          for (let i = 0; i < specks; i++) {
+            const sx = (Math.random() * gw) | 0;
+            const sy = (Math.random() * gh) | 0;
+            tearCtx.fillStyle = (i % 5 === 0) ? SURGE_COLORS[i % 4] : ((i & 1) ? '#000000' : '#ffffff');
+            tearCtx.fillRect(sx, sy, 1, 1);
+          }
+
+          // Protect the countdown digits from foreground black erasure bars & static
+          const rect = countdownEl.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0 && window.innerWidth > 0 && window.innerHeight > 0) {
+            const padX = 12;
+            const padY = 8;
+            const rx = Math.max(0, Math.floor(((rect.left - padX) / window.innerWidth) * gw));
+            const ry = Math.max(0, Math.floor(((rect.top - padY) / window.innerHeight) * gh));
+            const rw = Math.ceil(((rect.width + padX * 2) / window.innerWidth) * gw);
+            const rh = Math.ceil(((rect.height + padY * 2) / window.innerHeight) * gh);
+            tearCtx.clearRect(rx, ry, rw, rh);
+          }
+        }
+
+        // Notify optional Dev panel hook if present
+        if (typeof window.__onDevTick === 'function') {
+          window.__onDevTick(remMs, ov);
+        }
+      }
+
+      requestAnimationFrame(renderLoop);
+
+      // Expose clean hook for Dev build only
+      window.__kokiClock = clock;
+      window.__kokiSyncLabel = updateSyncLabel;
+      window.__kokiFormat = formatCountdown;
+      window.__kokiSurge = triggerSeismicSurge;
+      window.__kokiAudio = horrorAudio;
     })();
   </script>
+  <!-- __DEV_SCRIPT_SLOT__ -->
 </body>
 </html>
