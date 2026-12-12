@@ -75,6 +75,7 @@
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       z-index: 1;
+      will-change: transform;
     }
 
     /* Subtle pure B&W CRT scanline & pixel mesh overlay */
@@ -1398,6 +1399,20 @@
       let buf32 = null;
       let luma = null;
 
+      // Precomputed scene Lookup Tables (rebuilt only on resize -> ZERO exp/cos/pow/hypot per pixel per frame!)
+      let pxType = null;       // 0=bg, 1=step, 2=handrail, 3=doorBg, 4=figBody, 5=figEye
+      let pxBase = null;       // precomputed base luminance / rib value
+      let pxAux = null;        // precomputed mist / scale / door factor
+      let pxVigHero = null;    // precomputed edgeVig * heroAtten
+      let bayerFlat = null;    // precomputed flat Bayer 4x4 threshold
+      let rowStepZ = null;     // per-row z * 2.15
+      let rowRailZ = null;     // per-row z * 1.65
+      let rowPortalBlend = null;
+      let rowShiftBuf = null;  // per-row horizontal glitch shift
+      let sceneAspect = 1.0;
+      let scenePortalCy = 0.21;
+      let sceneVpy = 0.24;
+
       // Interactive state
       const pointer = {
         x: 0.5,
@@ -1432,7 +1447,7 @@
       const pulses = [];
 
       // Floating pixel dust motes rising in the light shafts
-      const dust = Array.from({ length: 68 }, () => ({
+      const dust = Array.from({ length: 64 }, () => ({
         x: Math.random(),
         y: Math.random(),
         z: 0.2 + Math.random() * 0.8,
@@ -1454,10 +1469,189 @@
         wasLit: false
       };
 
+      function buildSceneLUT() {
+        const N = gw * gh;
+        pxType = new Uint8Array(N);
+        pxBase = new Float32Array(N);
+        pxAux = new Float32Array(N);
+        pxVigHero = new Float32Array(N);
+        bayerFlat = new Float32Array(N);
+        rowStepZ = new Float32Array(gh);
+        rowRailZ = new Float32Array(gh);
+        rowPortalBlend = new Float32Array(gh);
+        rowShiftBuf = new Int16Array(gh);
+
+        const aspect = gw / gh;
+        sceneAspect = aspect;
+        const isPortrait = aspect < 0.9;
+        const vpx = 0.50;
+        const vpy = cleanExportMode ? (isPortrait ? 0.34 : 0.31) : (isPortrait ? 0.25 : 0.235);
+        sceneVpy = vpy;
+
+        const doorW = isPortrait ? 0.044 : 0.052;
+        const doorH = isPortrait ? 0.058 : 0.068;
+        const portalCy = vpy - doorH * 0.52;
+        scenePortalCy = portalCy;
+
+        const invW = 1 / gw;
+        const invH = 1 / gh;
+
+        for (let y = 0; y < gh; y++) {
+          const ny = y * invH;
+          const dy = ny - vpy;
+          const bRow = BAYER_NORM[y & 3];
+          const rowOff = y * gw;
+
+          let z = 0;
+          let halfTrackA = 0;
+          let handrailOuter = 0;
+          let handrailInner = 0;
+          let skirtInner = 0;
+          let distFade = 0;
+          let portalBlend = 0;
+          let stepDepthScale = 0;
+
+          if (dy > 0.004) {
+            z = 0.42 / (dy + 0.022);
+            rowStepZ[y] = z * 2.15;
+            rowRailZ[y] = z * 1.65;
+            halfTrackA = doorW * 0.92 + dy * (isPortrait ? 0.46 : 0.78);
+            handrailOuter = halfTrackA * 1.22;
+            handrailInner = halfTrackA * 1.04;
+            skirtInner = halfTrackA * 0.96;
+            distFade = Math.exp(-z * 0.17);
+            portalBlend = Math.exp(-dy * 24.0);
+            rowPortalBlend[y] = portalBlend;
+            stepDepthScale = (0.20 + 0.80 * distFade) * (1 - portalBlend);
+          }
+
+          for (let x = 0; x < gw; x++) {
+            const idx = rowOff + x;
+            bayerFlat[idx] = bRow[x & 3];
+
+            const nx = x * invW;
+            const dxA = (nx - vpx) * aspect;
+            const adxA = Math.abs(dxA);
+            const radial = Math.hypot(dxA, dy);
+
+            // Precompute vignette & center hero legibility mask
+            let vigHero = Math.max(0.28, 1.0 - Math.pow(radial * 0.72, 2));
+            if (!cleanExportMode) {
+              const heroDist = Math.hypot((nx - 0.5) * 1.55, (ny - 0.54) * 2.15);
+              if (heroDist < 0.52) {
+                vigHero *= 0.40 + 0.60 * (heroDist / 0.52);
+              }
+            }
+            pxVigHero[idx] = vigHero;
+
+            // 1) Far distant doorway & standing figure
+            const inPortalX = adxA / doorW;
+            const inPortalY = (ny - portalCy) / doorH;
+            if (inPortalX < 1.0 && Math.abs(inPortalY) < 1.0) {
+              const edge = Math.max(inPortalX, Math.abs(inPortalY));
+              pxBase[idx] = 0.08 * (1 - edge * 0.5);
+              pxAux[idx] = 0.82 - edge * edge * 0.38;
+
+              const figW = doorW * 0.42;
+              const figH = doorH * 0.88;
+              const px = dxA / figW;
+              const py = (ny - (portalCy + doorH * 0.14)) / figH;
+              const apx = Math.abs(px);
+
+              const inHead = (px * px * 1.45 + Math.pow((py + 0.68) * 3.1, 2)) < 0.24;
+              const inNeck = apx < 0.16 && py >= -0.54 && py <= -0.40;
+              const shoulderW = 0.56 * Math.sqrt(Math.max(0, 1 - Math.pow((py + 0.28) / 0.22, 2)));
+              const inShoulders = py >= -0.44 && py <= -0.22 && apx < Math.max(0.40, shoulderW);
+              const coatW = 0.46 + (py + 0.24) * 0.10;
+              const inTorso = py > -0.24 && py <= 0.46 && apx < coatW;
+              const inArms = py > -0.32 && py <= 0.28 && apx >= 0.42 && apx <= 0.60;
+              const inLegs = py > 0.46 && py <= 0.96 && apx < 0.32 && apx > 0.06;
+
+              if (inHead || inNeck || inShoulders || inTorso || inArms || inLegs) {
+                const eyeY = Math.abs(py + 0.69);
+                const eyeX = Math.abs(apx - 0.14);
+                pxType[idx] = (eyeY < 0.048 && eyeX < 0.06) ? 5 : 4;
+              } else {
+                pxType[idx] = 3;
+              }
+              continue;
+            }
+
+            // 2) Static tunnel ceiling & side walls
+            const mistBase = Math.exp(-radial * 6.2);
+            let bgL = mistBase * 0.09;
+            let mistCoef = mistBase * 0.14;
+
+            if (dy < 0) {
+              const cz = 0.12 / Math.max(0.012, -dy);
+              const cx = dxA * cz * 2.5;
+              const ribWave = Math.abs(((cz * 2.2) % 1) - 0.5);
+              if (ribWave < 0.045) bgL += 0.08 * Math.exp(-cz * 0.18);
+              const tubeDist = Math.abs(Math.abs(cx) - 0.48);
+              const tubeDash = (cz * 0.95) % 1;
+              if (tubeDist < 0.052 && tubeDash > 0.22 && tubeDash < 0.78) {
+                bgL += (0.34 - tubeDist * 4.6) * Math.exp(-cz * 0.13);
+              }
+              if (Math.abs(cx) < 0.022) bgL += 0.06 * Math.exp(-cz * 0.22);
+            }
+
+            if (adxA > Math.abs(dy) * 0.92) {
+              const wz = 0.18 / Math.max(0.02, adxA);
+              const wy = dy * wz * 3.2;
+              if ((wz * 1.4) % 1 < 0.035) bgL += 0.09 * Math.exp(-wz * 0.22);
+              if (Math.abs(((wy * 1.8 + 10) % 1) - 0.5) < 0.03) bgL += 0.05 * Math.exp(-wz * 0.25);
+              const diag = Math.abs(wy - 0.55);
+              if (diag < 0.10) bgL += (0.08 - diag * 0.6) * Math.exp(-wz * 0.20);
+            }
+
+            // 3) Escalator structure (handrails, skirts, moving steps)
+            if (dy > 0.004) {
+              if (adxA <= handrailOuter) {
+                if (adxA >= handrailInner) {
+                  const railNorm = (adxA - handrailInner) / (handrailOuter - handrailInner);
+                  const railHighlight = Math.pow(Math.sin(railNorm * Math.PI), 2.2);
+                  const mullion = (((z * 0.7) % 1) + 1) % 1;
+                  const mullionLine = mullion < 0.035 ? 0.10 : 0.0;
+                  pxType[idx] = 2;
+                  pxBase[idx] = Math.max(bgL * 0.15, (0.07 + railHighlight * 0.23 + mullionLine) * distFade) * vigHero;
+                  pxAux[idx] = 0.14 * distFade * vigHero;
+                  continue;
+                } else if (adxA >= skirtInner) {
+                  const skirtPos = (adxA - skirtInner) / (handrailInner - skirtInner);
+                  const ledGlow = Math.exp(-Math.pow((skirtPos - 0.35) * 5.2, 2));
+                  pxType[idx] = 0;
+                  pxBase[idx] = (0.05 + ledGlow * 0.26) * distFade * vigHero;
+                  pxAux[idx] = 0;
+                  continue;
+                } else {
+                  const u = dxA / Math.max(0.001, skirtInner);
+                  const rib = 0.5 + 0.5 * Math.cos(u * Math.PI * 18.0);
+                  const sideSafety = Math.abs(u) > 0.89 ? 0.14 : 0.0;
+                  const centerSheen = Math.exp(-u * u * 3.0) * 0.06;
+                  pxType[idx] = 1;
+                  pxBase[idx] = rib * 0.07 + sideSafety + centerSheen;
+                  pxAux[idx] = stepDepthScale * vigHero;
+                  continue;
+                }
+              } else {
+                const outerEdge = adxA - handrailOuter;
+                if (outerEdge < 0.016 + dy * 0.035) {
+                  bgL = Math.max(bgL, 0.05 * distFade);
+                }
+              }
+            }
+
+            pxType[idx] = 0;
+            pxBase[idx] = bgL * vigHero;
+            pxAux[idx] = mistCoef * vigHero;
+          }
+        }
+      }
+
       function resizeCanvas() {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        // High-density crisp 1-bit pixel grid (~4x finer than before while staying silky 60fps)
+        // High-density crisp 1-bit pixel grid — now ultra-fast via precomputed LUTs!
         const minScale = vw < 720 ? 1.5 : 2;
         const pixelScale = Math.max(minScale, Math.round(Math.sqrt((vw * vh) / 340000)));
         gw = Math.max(220, Math.ceil(vw / pixelScale));
@@ -1467,6 +1661,7 @@
         imgData = ctx.createImageData(gw, gh);
         buf32 = new Uint32Array(imgData.data.buffer);
         luma = new Float32Array(gw * gh);
+        buildSceneLUT();
       }
 
       resizeCanvas();
@@ -1481,10 +1676,10 @@
           speed: 0.72,
           power
         });
-        if (pulses.length > 6) pulses.shift();
+        if (pulses.length > 4) pulses.shift();
       }
 
-      // Fast deterministic pseudo-random for pixel grain & glitch
+      // Fast deterministic pseudo-random for per-row glitch shifts
       function hash2(x, y) {
         let n = (x * 374761393 + y * 668265263) ^ 0x5bf03635;
         n = (n ^ (n >> 13)) * 1274126177;
@@ -1501,15 +1696,16 @@
         pointer.vx = (pointer.x - prevX) / Math.max(dt, 0.001);
         pointer.vy = (pointer.y - prevY) / Math.max(dt, 0.001);
 
-        // Long-press hold on escalator -> continuous 10s acceleration -> 1s jumpscare
+        // Long-press hold on escalator -> continuous 10s acceleration -> jumpscare
         const JUMPSCARE_HOLD_SEC = 10.0;
+        let vibX = 0;
+        let vibY = 0;
         if (pointer.down && !pointer.holdTriggered && !jumpscareActive) {
           pointer.holdTime += dt;
           const holdProg = Math.min(1, pointer.holdTime / JUMPSCARE_HOLD_SEC);
           esc.overdrive = holdProg;
           audioEngine.setTension(holdProg);
 
-          // Escalating diegetic HUD tension readouts
           if (pointer.holdTime > 8.0) {
             fluxReadoutEl.textContent = 'KRITIKUS SZINT!';
           } else if (pointer.holdTime > 5.0) {
@@ -1518,19 +1714,14 @@
             fluxReadoutEl.textContent = 'FESZÜLTSÉG NŐ...';
           }
 
-          // Subtle mounting vibration during final 3.5 seconds before snap
           if (holdProg > 0.65) {
-            const amp = (holdProg - 0.65) * 14;
-            const jx = Math.round((Math.random() - 0.5) * amp);
-            const jy = Math.round((Math.random() - 0.5) * amp);
-            canvas.style.transform = `translate(${jx}px, ${jy}px)`;
-          } else {
-            canvas.style.transform = '';
+            const amp = (holdProg - 0.65) * 12;
+            vibX = Math.round((Math.random() - 0.5) * amp);
+            vibY = Math.round((Math.random() - 0.5) * amp);
           }
 
           if (pointer.holdTime >= JUMPSCARE_HOLD_SEC) {
             pointer.holdTriggered = true;
-            canvas.style.transform = '';
             triggerJumpscare();
           }
         } else {
@@ -1540,7 +1731,13 @@
           }
           esc.overdrive = Math.max(0, esc.overdrive - dt * 1.6);
           if (!esc.reversing) audioEngine.setTension(esc.overdrive);
-          if (canvas.style.transform) canvas.style.transform = '';
+        }
+
+        // Hardware GPU-accelerated subtle 3D parallax + tremor (0ms CPU cost!)
+        if (!cleanExportMode) {
+          const parX = ((0.5 - pointer.x) * 18 + Math.sin(timeSec * 0.42) * 3 + vibX).toFixed(1);
+          const parY = ((0.5 - pointer.y) * 12 + Math.cos(timeSec * 0.33) * 2 + vibY).toFixed(1);
+          canvas.style.transform = `scale(1.04) translate3d(${parX}px, ${parY}px, 0)`;
         }
 
         // Dramatic 3-phase escalator shutdown -> dead stop -> restart in reverse
@@ -1548,16 +1745,13 @@
           esc.revTime += dt;
           const t = esc.revTime;
           if (t < 0.90) {
-            // Phase 1: Heavy braking wind-down to 0.00 M/S
             const p = t / 0.90;
             esc.dir = esc.revFromDir * Math.pow(1 - p, 1.8);
             fluxReadoutEl.textContent = 'LEÁLLÁS...';
           } else if (t < 1.38) {
-            // Phase 2: Complete dead halt & eerie relay switch
             esc.dir = 0;
             fluxReadoutEl.textContent = 'IRÁNYVÁLTÁS...';
           } else if (t < 2.30) {
-            // Phase 3: Heavy motor spool-up in the opposite direction
             const p = (t - 1.38) / 0.92;
             esc.dir = esc.targetDir * (1 - Math.pow(1 - p, 2.0));
             fluxReadoutEl.textContent = 'ÚJRAINDULÁS...';
@@ -1567,13 +1761,11 @@
             updateFluxReadout(false);
           }
         } else {
-          // Smooth direction easing when idle
           const dirEase = 1 - Math.exp(-4.5 * dt);
           esc.dir += (esc.targetDir - esc.dir) * dirEase;
         }
 
         const pointerBoost = esc.reversing ? 0 : Math.min(0.32, Math.hypot(pointer.vx, pointer.vy) * 0.10);
-        // Smooth continuous acceleration up to ~7.2x speed over the 10-second hold
         const holdAccel = esc.reversing ? 0 : Math.pow(esc.overdrive, 1.5) * 6.2;
         const speedMult = 1.0 + pointerBoost + holdAccel;
         const stepRate = 1.05 * speedMult;
@@ -1581,7 +1773,6 @@
         esc.phase += esc.dir * stepRate * dt;
         esc.vel = Math.abs(esc.dir * 0.55 * speedMult);
 
-        // Track integer step ticks for subtle rhythmic audio tick
         const currentStepInt = Math.floor(esc.phase);
         if (currentStepInt !== esc.lastStepInt) {
           esc.lastStepInt = currentStepInt;
@@ -1602,32 +1793,17 @@
           }
         }
 
-        // Vanishing point with subtle idle sway + responsive mouse parallax
-        const swayX = cleanExportMode ? 0 : Math.sin(timeSec * 0.42) * 0.008;
-        const swayY = cleanExportMode ? 0 : Math.cos(timeSec * 0.33) * 0.005;
-        const vpx = 0.50 + swayX + (cleanExportMode ? 0 : (0.5 - pointer.x) * 0.065);
-        const aspect = gw / gh;
-        const isPortrait = aspect < 0.9;
-        // Placed high enough so the distant doorway sits cleanly above the hero card
-        const baseVpy = cleanExportMode ? (isPortrait ? 0.34 : 0.31) : (isPortrait ? 0.25 : 0.235);
-        const vpy = baseVpy + swayY + (cleanExportMode ? 0 : (0.5 - pointer.y) * 0.04);
-
-        // Distant doorway dimensions in aspect-corrected (square) coordinates
-        const doorW = isPortrait ? 0.044 : 0.052;
-        const doorH = isPortrait ? 0.058 : 0.068;
-        const portalCy = vpy - doorH * 0.52;
-
-        // Tighter, narrower flashlight beam radius (in square screen units)
+        const aspect = sceneAspect;
         const flashRadius = 0.145;
 
-        // Figure ONLY emerges when the narrow flashlight beam is pointed at the distant doorway!
+        // Figure ONLY emerges when the narrow flashlight beam hits the distant doorway
         let doorBeam = 0.0;
         if (cleanExportMode) {
           doorBeam = 0.85;
           phantom.alpha = 1.0;
         } else {
           if (pointer.active) {
-            const dDoor = Math.hypot((pointer.x - vpx) * aspect, pointer.y - portalCy);
+            const dDoor = Math.hypot((pointer.x - 0.5) * aspect, pointer.y - scenePortalCy);
             doorBeam = Math.max(0, 1 - dDoor / (flashRadius * 1.18));
             doorBeam = Math.pow(doorBeam, 1.35);
           }
@@ -1657,284 +1833,188 @@
           if (d.x > 1) d.x -= 1;
         }
 
-        const invW = 1 / gw;
-        const invH = 1 / gh;
         const flick = esc.flicker;
         const phase = esc.phase;
+        const railPhase = phase * 0.55;
+        const figAlpha = phantom.alpha;
+        const figDarken = 1 - figAlpha * 0.99;
+        const eyeLit = figAlpha > 0.35 ? 0.95 * figAlpha * flick : 0;
+        const portalStepFloor = (0.08 + doorBeam * 0.36) * flick;
 
-        // Precompute horizontal glitch row shifts if active
-        const isGlitch = esc.glitchTimer > 0 || esc.overdrive > 0.35;
-
-        // Fill luminance buffer
-        for (let y = 0; y < gh; y++) {
-          const ny = y * invH;
-          const dy = ny - vpy;
-
-          // Subtle row shift during signal disturbance
-          let rowShift = 0;
-          if (isGlitch) {
-            const band = Math.floor(y / 6);
-            const h = hash2(band, Math.floor(timeSec * 28));
-            if (h > (0.86 - esc.overdrive * 0.25)) {
-              rowShift = Math.round((h - 0.9) * 48);
-            }
-          }
-
-          for (let x = 0; x < gw; x++) {
-            const sx = (x + rowShift + gw) % gw;
-            const nx = sx * invW;
-            const dx = nx - vpx;
-            const dxA = dx * aspect; // square physical horizontal coordinate
-            const adxA = Math.abs(dxA);
-
-            let L = 0.0;
-
-            /* ---------------------------------------------------------------
-               A. TUNNEL CEILING & SIDE WALLS (Receding Liminal KÖKI Corridor)
-            --------------------------------------------------------------- */
-            const radial = Math.hypot(dxA, dy);
-
-            // Far distant doorway at the end of the escalator
-            const inPortalX = adxA / doorW;
-            const inPortalY = (ny - portalCy) / doorH;
-            let inDoorway = false;
-
-            if (inPortalX < 1.0 && Math.abs(inPortalY) < 1.0) {
-              inDoorway = true;
-              const edge = Math.max(inPortalX, Math.abs(inPortalY));
-              // Dark & empty when unlit; illuminates dramatically when flashlight beam hits it
-              const baseDoorGlow = 0.08 * (1 - edge * 0.5);
-              const litDoorGlow = doorBeam * (0.82 - edge * edge * 0.38);
-              L = (baseDoorGlow + litDoorGlow) * flick;
-
-              // Distant human figure ONLY materializes while illuminated by the flashlight
-              if (phantom.alpha > 0.04) {
-                const figW = doorW * 0.42;
-                const figH = doorH * 0.88;
-                const px = (dxA - phantom.xOffset) / figW;
-                const py = (ny - (portalCy + doorH * 0.14)) / figH;
-                const apx = Math.abs(px);
-
-                const inHead = (px * px * 1.45 + Math.pow((py + 0.68) * 3.1, 2)) < 0.24;
-                const inNeck = apx < 0.16 && py >= -0.54 && py <= -0.40;
-                const shoulderW = 0.56 * Math.sqrt(Math.max(0, 1 - Math.pow((py + 0.28) / 0.22, 2)));
-                const inShoulders = py >= -0.44 && py <= -0.22 && apx < Math.max(0.40, shoulderW);
-                const coatW = 0.46 + (py + 0.24) * 0.10;
-                const inTorso = py > -0.24 && py <= 0.46 && apx < coatW;
-                const inArms = py > -0.32 && py <= 0.28 && apx >= 0.42 && apx <= 0.60;
-                const inLegs = py > 0.46 && py <= 0.96 && apx < 0.32 && apx > 0.06;
-
-                if (inHead || inNeck || inShoulders || inTorso || inArms || inLegs) {
-                  L *= (1 - phantom.alpha * 0.99);
-
-                  // Tiny pinpoint white eyes only visible when beam catches the figure
-                  const eyeY = Math.abs(py + 0.69);
-                  const eyeX = Math.abs(apx - 0.14);
-                  if (eyeY < 0.048 && eyeX < 0.06 && phantom.alpha > 0.35) {
-                    L = 0.95 * phantom.alpha * flick;
-                  }
-                }
-              }
-            } else {
-              // Subtle cold haze around the distant shaft end
-              const mistGlow = Math.exp(-radial * 6.2) * (0.09 + doorBeam * 0.14) * flick;
-              L += mistGlow;
-
-              // Ceiling region (above vanishing line)
-              if (dy < 0) {
-                const cz = 0.12 / Math.max(0.012, -dy);
-                const cx = dxA * cz * 2.5;
-
-                // Structural concrete ceiling ribs receding into distance
-                const ribWave = Math.abs(((cz * 2.2) % 1) - 0.5);
-                if (ribWave < 0.045) {
-                  L += 0.08 * Math.exp(-cz * 0.18) * flick;
-                }
-
-                // Dim dying overhead fluorescent tubes along escalator axis
-                const tubeDist = Math.abs(Math.abs(cx) - 0.48);
-                const tubeDash = ((cz * 0.95) % 1);
-                if (tubeDist < 0.052 && tubeDash > 0.22 && tubeDash < 0.78) {
-                  const tubeFlick = (Math.floor(cz * 0.95) % 3 === 1 && esc.flicker < 0.86) ? 0.18 : 1.0;
-                  L += (0.34 - tubeDist * 4.6) * Math.exp(-cz * 0.13) * flick * tubeFlick;
-                }
-
-                // Center faint ceiling conduit
-                if (Math.abs(cx) < 0.022) {
-                  L += 0.06 * Math.exp(-cz * 0.22);
-                }
-              }
-
-              // Side walls (left and right of escalator shaft)
-              const wallSlope = 0.92;
-              if (adxA > Math.abs(dy) * wallSlope) {
-                const wz = 0.18 / Math.max(0.02, adxA);
-                const wy = dy * wz * 3.2;
-
-                // Vertical dark metal wall seams
-                const panel = ((wz * 1.4) % 1);
-                if (panel < 0.035) {
-                  L += 0.09 * Math.exp(-wz * 0.22) * flick;
-                }
-                // Faint horizontal station tile grooves
-                const tileY = Math.abs(((wy * 1.8 + 10) % 1) - 0.5);
-                if (tileY < 0.03) {
-                  L += 0.05 * Math.exp(-wz * 0.25);
-                }
-                // Subtle diagonal shadow band matching escalator incline
-                const diag = Math.abs(wy - 0.55);
-                if (diag < 0.10) {
-                  L += (0.08 - diag * 0.6) * Math.exp(-wz * 0.20);
-                }
-              }
-            }
-
-            /* ---------------------------------------------------------------
-               B. THE MONUMENTAL KÖKI ESCALATOR (Lower Hemisphere: dy > 0)
-               Aspect-corrected geometry: deep, long, never squashed in 9:16 or 16:9
-            --------------------------------------------------------------- */
-            if (dy > 0.004) {
-              // Perspective depth z along the long inclined escalator plane
-              const z = 0.42 / (dy + 0.022);
-
-              // Half-width of escalator tracks in square physical units (starts narrow at distant door)
-              const halfTrackA = doorW * 0.92 + dy * (isPortrait ? 0.46 : 0.78);
-              const handrailOuter = halfTrackA * 1.22;
-              const handrailInner = halfTrackA * 1.04;
-              const skirtInner = halfTrackA * 0.96;
-
-              const distFade = Math.exp(-z * 0.17);
-
-              if (adxA <= handrailOuter) {
-                if (adxA >= handrailInner) {
-                  // --- DARK MOVING HANDRAILS & GLASS BALUSTRADES ---
-                  const railNorm = (adxA - handrailInner) / (handrailOuter - handrailInner);
-                  const railHighlight = Math.pow(Math.sin(railNorm * Math.PI), 2.2);
-                  const beltMark = (((z * 1.65 - phase * 0.55) % 1) + 1) % 1;
-                  const markBoost = beltMark < 0.06 ? 0.14 : 0.0;
-
-                  const mullion = (((z * 0.7) % 1) + 1) % 1;
-                  const mullionLine = mullion < 0.035 ? 0.10 : 0.0;
-
-                  L = Math.max(L * 0.15, (0.07 + railHighlight * 0.23 + markBoost + mullionLine) * distFade * flick);
-                } else if (adxA >= skirtInner) {
-                  // --- DIM SIDE SKIRT STRIP ---
-                  const skirtPos = (adxA - skirtInner) / (handrailInner - skirtInner);
-                  const ledGlow = Math.exp(-Math.pow((skirtPos - 0.35) * 5.2, 2));
-                  L = (0.05 + ledGlow * 0.26) * distFade * flick;
-                } else {
-                  // --- ANIMATED ESCALATOR STEPS (LÉPCSŐFOKOK) ---
-                  const stepCoord = z * 2.15 + phase;
-                  const frac = ((stepCoord % 1) + 1) % 1;
-                  const u = dxA / Math.max(0.001, skirtInner);
-
-                  let stepL = 0.0;
-
-                  if (frac < 0.075) {
-                    stepL = 0.44;
-                  } else if (frac < 0.56) {
-                    const ribFreq = 18.0;
-                    const rib = 0.5 + 0.5 * Math.cos(u * Math.PI * ribFreq);
-                    const treadShade = 0.07 + (1.0 - (frac - 0.075) / 0.485) * 0.09;
-                    stepL = treadShade + rib * 0.07;
-
-                    if (Math.abs(u) > 0.89) {
-                      stepL = Math.min(0.42, stepL + 0.14);
-                    }
-                  } else {
-                    const riserRib = 0.5 + 0.5 * Math.cos(u * Math.PI * 24.0);
-                    stepL = 0.005 + riserRib * 0.02;
-                  }
-
-                  const centerSheen = Math.exp(-u * u * 3.0) * 0.06;
-                  stepL = (stepL + centerSheen) * (0.20 + 0.80 * distFade) * flick;
-
-                  const portalBlend = Math.exp(-dy * 24.0);
-                  L = stepL * (1 - portalBlend) + (0.08 + doorBeam * 0.36) * flick * portalBlend;
-                }
-              } else {
-                const outerEdge = adxA - handrailOuter;
-                if (outerEdge < 0.016 + dy * 0.035) {
-                  L = Math.max(L, 0.05 * distFade);
-                }
-              }
-            }
-
-            /* ---------------------------------------------------------------
-               C. TIGHT NARROW FLASHLIGHT BEAM + SONAR PULSES
-            --------------------------------------------------------------- */
-            if (pointer.active && !cleanExportMode) {
-              const md = Math.hypot((nx - pointer.x) * aspect, ny - pointer.y);
-              if (md < flashRadius) {
-                const t = 1 - md / flashRadius;
-                const spot = Math.pow(t, 1.9) * (0.28 + esc.overdrive * 0.22);
-                L += spot;
-              }
-            }
-
-            for (let p = 0; p < pulses.length; p++) {
-              const pulse = pulses[p];
-              const pd = Math.hypot((nx - pulse.x) * aspect, ny - pulse.y);
-              const ringDist = Math.abs(pd - pulse.r);
-              if (ringDist < 0.048) {
-                const ringFade = 1 - pulse.r / pulse.maxR;
-                const ringVal = (1 - ringDist / 0.048) * ringFade * 0.34 * pulse.power;
-                L += ringVal;
-              }
-            }
-
-            /* ---------------------------------------------------------------
-               D. VIGNETTE + CENTER LEGIBILITY ATTENUATION + BRIGHTNESS CAP
-               Keeps the entire background nocturnal, eerie, and zero-glare
-               while allowing the distant doorway silhouette to read crisply
-            --------------------------------------------------------------- */
-            if (!inDoorway) {
-              const edgeVig = Math.max(0.28, 1.0 - Math.pow(radial * 0.72, 2));
-              L *= edgeVig;
-
-              if (!cleanExportMode) {
-                const heroDx = (nx - 0.5) * 1.55;
-                const heroDy = (ny - 0.54) * 2.15;
-                const heroDist = Math.hypot(heroDx, heroDy);
-                if (heroDist < 0.52) {
-                  const atten = 0.40 + 0.60 * (heroDist / 0.52);
-                  L *= atten;
-                }
-              }
-            }
-
-            // Subtle analog pixel static grain during voltage flickers
-            if (isGlitch && !cleanExportMode) {
-              L += (hash2(x + Math.floor(timeSec * 60), y) - 0.5) * (0.10 + esc.overdrive * 0.18);
-            }
-
-            // Hard cap outside the small doorway prevents blinding white patches
-            const maxL = inDoorway ? 0.98 : 0.56;
-            luma[y * gw + x] = Math.min(maxL, Math.max(0, L));
+        // Precompute cheap per-row horizontal glitch shifts (ONLY when glitching!)
+        const isGlitch = (esc.glitchTimer > 0 || esc.overdrive > 0.35) && !cleanExportMode;
+        if (isGlitch) {
+          const tBand = Math.floor(timeSec * 28);
+          const thresh = 0.86 - esc.overdrive * 0.22;
+          for (let y = 0; y < gh; y++) {
+            const h = hash2(y >> 3, tBand);
+            rowShiftBuf[y] = h > thresh ? Math.round((h - 0.9) * 44) : 0;
           }
         }
 
-        // Draw crisp floating pixel dust motes into luminance buffer
+        // FAST PASS 1: Ultra-lean LUT luminance fill (ZERO exp / pow / cos / hypot / hash2 per pixel!)
+        for (let y = 0; y < gh; y++) {
+          const rowOff = y * gw;
+          const rShift = isGlitch ? rowShiftBuf[y] : 0;
+
+          // Compute step & handrail state ONCE per row!
+          const stepFrac = ((rowStepZ[y] + phase) % 1 + 1) % 1;
+          const isNose = stepFrac < 0.075;
+          const isTread = stepFrac < 0.56;
+          const treadBase = isNose ? 0.44 : (isTread ? (0.07 + (1.0 - (stepFrac - 0.075) * 2.0618) * 0.09) : 0.015);
+          const railMark = (((rowRailZ[y] - railPhase) % 1) + 1) % 1 < 0.06;
+          const pBlendTerm = rowPortalBlend[y] * portalStepFloor;
+
+          if (rShift === 0) {
+            for (let x = 0; x < gw; x++) {
+              const i = rowOff + x;
+              const tp = pxType[i];
+              let L;
+              if (tp === 0) {
+                L = (pxBase[i] + doorBeam * pxAux[i]) * flick;
+              } else if (tp === 1) {
+                const rawStep = isNose ? 0.44 : (isTread ? (treadBase + pxBase[i]) : 0.015);
+                L = rawStep * pxAux[i] * flick + pBlendTerm * pxVigHero[i];
+              } else if (tp === 2) {
+                L = (pxBase[i] + (railMark ? pxAux[i] : 0)) * flick;
+              } else if (tp === 3) {
+                L = (pxBase[i] + doorBeam * pxAux[i]) * flick;
+              } else if (tp === 4) {
+                L = (pxBase[i] + doorBeam * pxAux[i]) * flick * figDarken;
+              } else {
+                L = eyeLit > 0 ? eyeLit : (pxBase[i] + doorBeam * pxAux[i]) * flick * figDarken;
+              }
+              luma[i] = L;
+            }
+          } else {
+            for (let x = 0; x < gw; x++) {
+              const sx = (x + rShift + gw) % gw;
+              const si = rowOff + sx;
+              const di = rowOff + x;
+              const tp = pxType[si];
+              let L;
+              if (tp === 0) {
+                L = (pxBase[si] + doorBeam * pxAux[si]) * flick;
+              } else if (tp === 1) {
+                const rawStep = isNose ? 0.44 : (isTread ? (treadBase + pxBase[si]) : 0.015);
+                L = rawStep * pxAux[si] * flick + pBlendTerm * pxVigHero[si];
+              } else if (tp === 2) {
+                L = (pxBase[si] + (railMark ? pxAux[si] : 0)) * flick;
+              } else if (tp === 3) {
+                L = (pxBase[si] + doorBeam * pxAux[si]) * flick;
+              } else if (tp === 4) {
+                L = (pxBase[si] + doorBeam * pxAux[si]) * flick * figDarken;
+              } else {
+                L = eyeLit > 0 ? eyeLit : (pxBase[si] + doorBeam * pxAux[si]) * flick * figDarken;
+              }
+              luma[di] = L;
+            }
+          }
+        }
+
+        // FAST PASS 2: Localized narrow flashlight cone (visits ONLY ~5% of pixels, ZERO Math.sqrt!)
+        if (pointer.active && !cleanExportMode) {
+          const radX = Math.ceil((flashRadius / aspect) * gw);
+          const radY = Math.ceil(flashRadius * gh);
+          const cx = Math.round(pointer.x * gw);
+          const cy = Math.round(pointer.y * gh);
+          const x0 = Math.max(0, cx - radX);
+          const x1 = Math.min(gw - 1, cx + radX);
+          const y0 = Math.max(0, cy - radY);
+          const y1 = Math.min(gh - 1, cy + radY);
+          const invW = 1 / gw;
+          const invH = 1 / gh;
+          const r2 = flashRadius * flashRadius;
+          const invR2 = 1 / r2;
+          const spotGain = 0.28 + esc.overdrive * 0.22;
+
+          for (let y = y0; y <= y1; y++) {
+            const dy = y * invH - pointer.y;
+            const dy2 = dy * dy;
+            const rowOff = y * gw;
+            for (let x = x0; x <= x1; x++) {
+              const dx = (x * invW - pointer.x) * aspect;
+              const d2 = dx * dx + dy2;
+              if (d2 < r2) {
+                const t = 1 - d2 * invR2;
+                const idx = rowOff + x;
+                const tp = pxType[idx];
+                if (tp < 3) {
+                  luma[idx] += t * t * spotGain * pxVigHero[idx];
+                }
+              }
+            }
+          }
+        }
+
+        // FAST PASS 3: Localized sonar pulse rings (runs ONLY while click pulses exist!)
+        if (pulses.length > 0) {
+          const invW = 1 / gw;
+          const invH = 1 / gh;
+          for (let p = 0; p < pulses.length; p++) {
+            const pulse = pulses[p];
+            const outerR = pulse.r + 0.048;
+            const innerR = Math.max(0, pulse.r - 0.048);
+            const outerR2 = outerR * outerR;
+            const innerR2 = innerR * innerR;
+            const radX = Math.ceil((outerR / aspect) * gw);
+            const radY = Math.ceil(outerR * gh);
+            const cx = Math.round(pulse.x * gw);
+            const cy = Math.round(pulse.y * gh);
+            const x0 = Math.max(0, cx - radX);
+            const x1 = Math.min(gw - 1, cx + radX);
+            const y0 = Math.max(0, cy - radY);
+            const y1 = Math.min(gh - 1, cy + radY);
+            const ringScale = (1 - pulse.r / pulse.maxR) * 0.34 * pulse.power;
+
+            for (let y = y0; y <= y1; y++) {
+              const dy = y * invH - pulse.y;
+              const dy2 = dy * dy;
+              const rowOff = y * gw;
+              for (let x = x0; x <= x1; x++) {
+                const dx = (x * invW - pulse.x) * aspect;
+                const d2 = dx * dx + dy2;
+                if (d2 >= innerR2 && d2 <= outerR2) {
+                  const ringDist = Math.abs(Math.sqrt(d2) - pulse.r);
+                  const idx = rowOff + x;
+                  luma[idx] += (1 - ringDist * 20.833) * ringScale * pxVigHero[idx];
+                }
+              }
+            }
+          }
+        }
+
+        // FAST PASS 4: Floating dust motes
         for (let i = 0; i < dust.length; i++) {
           const d = dust[i];
-          const px = Math.floor(d.x * gw);
-          const py = Math.floor(d.y * gh);
+          const px = (d.x * gw) | 0;
+          const py = (d.y * gh) | 0;
           if (px >= 0 && px < gw && py >= 0 && py < gh) {
-            const idx = py * gw + px;
-            luma[idx] = Math.min(1, luma[idx] + 0.65 * d.z);
+            luma[py * gw + px] += 0.65 * d.z;
           }
         }
 
-        /* -------------------------------------------------------------------
-           E. STRICT 1-BIT BAYER 4x4 ORDERED DITHERING PASS
-           Every single pixel becomes pure #000000 or #FFFFFF — zero grays!
-        ------------------------------------------------------------------- */
-        for (let y = 0; y < gh; y++) {
-          const bayerRow = BAYER_NORM[y & 3];
-          const rowOffset = y * gw;
-          for (let x = 0; x < gw; x++) {
-            const val = luma[rowOffset + x];
-            buf32[rowOffset + x] = val > bayerRow[x & 3] ? COL_WHITE : COL_BLACK;
+        // FAST PASS 5: Tight flat 1-bit Bayer 4x4 threshold write + light glitch speckles
+        const N = gw * gh;
+        if (isGlitch) {
+          let rng = (Math.floor(timeSec * 60) * 1664525 + 1013904223) | 0;
+          const grainAmt = 0.08 + esc.overdrive * 0.14;
+          for (let i = 0; i < N; i++) {
+            let v = luma[i];
+            if ((i & 3) === 0) {
+              rng = (rng * 1664525 + 1013904223) | 0;
+              v += (((rng >>> 24) / 255) - 0.5) * grainAmt;
+            }
+            const cap = pxType[i] >= 3 ? 0.98 : 0.56;
+            if (v > cap) v = cap;
+            buf32[i] = v > bayerFlat[i] ? COL_WHITE : COL_BLACK;
+          }
+        } else {
+          for (let i = 0; i < N; i++) {
+            let v = luma[i];
+            const cap = pxType[i] >= 3 ? 0.98 : 0.56;
+            if (v > cap) v = cap;
+            buf32[i] = v > bayerFlat[i] ? COL_WHITE : COL_BLACK;
           }
         }
 
@@ -2263,14 +2343,19 @@
             src.start(0);
           } catch (_) {}
         },
+        lastTension: -1,
+        lastTickMs: 0,
         setTension(t) {
           if (!this.ctx || !this.osc1 || !this.osc2 || !this.osc3 || !this.filter) return;
           const clamped = Math.max(0, Math.min(1, t));
+          // Throttle Web Audio parameter updates to avoid iOS Safari audio-thread stutter during acceleration
+          if (Math.abs(clamped - this.lastTension) < 0.015) return;
+          this.lastTension = clamped;
           const now = this.ctx.currentTime;
-          this.osc1.frequency.setTargetAtTime(55 + clamped * 72, now, 0.08);
-          this.osc2.frequency.setTargetAtTime(110.5 + clamped * 145, now, 0.08);
-          this.osc3.frequency.setTargetAtTime(165.8 + clamped * 215, now, 0.08);
-          this.filter.frequency.setTargetAtTime(340 + clamped * 780, now, 0.08);
+          this.osc1.frequency.setTargetAtTime(55 + clamped * 72, now, 0.09);
+          this.osc2.frequency.setTargetAtTime(110.5 + clamped * 145, now, 0.09);
+          this.osc3.frequency.setTargetAtTime(165.8 + clamped * 215, now, 0.09);
+          this.filter.frequency.setTargetAtTime(340 + clamped * 780, now, 0.09);
         },
         playMechanicalThud(startTime, freqStart, freqEnd, level) {
           if (!this.ctx || !this.master) return;
@@ -2467,6 +2552,10 @@
         },
         playStepTick() {
           if (!this.ctx || !this.enabled || !this.isRunning()) return;
+          const nowMs = performance.now();
+          // Cap max tick rate during high-speed overdrive so iOS Safari never lags creating oscillators
+          if (nowMs - this.lastTickMs < 85) return;
+          this.lastTickMs = nowMs;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
@@ -2945,15 +3034,18 @@
       }, 1150);
 
       /* =====================================================================
-         7. MAIN 60FPS ANIMATION LOOP
+         7. MAIN ANIMATION LOOP (Capped cleanly at 60fps for ProMotion 120Hz phones)
       ===================================================================== */
       let lastTs = performance.now();
+      const MIN_FRAME_MS = 16.0;
 
       function loop(ts) {
-        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        requestAnimationFrame(loop);
+        const elapsed = ts - lastTs;
+        if (elapsed < MIN_FRAME_MS) return;
+        const dt = Math.min(0.05, elapsed / 1000);
         lastTs = ts;
         renderEscalator(ts * 0.001, dt);
-        requestAnimationFrame(loop);
       }
 
       requestAnimationFrame(loop);
