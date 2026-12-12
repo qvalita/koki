@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KÖKI MOZGÓLÉPCSŐ MEETUP // HAMAROSAN</title>
-  <meta name="description" content="KÖKI Mozgólépcső Meetup — Hamarosan. 47°27'49.7&quot;N 19°08'53.5&quot;E" />
+  <title>KÖKI MOZGÓLÉPCSŐ // ██████</title>
+  <meta name="description" content="KÖKI Mozgólépcső [ ██████ ] — Hamarosan. 47°27'49.7&quot;N 19°08'53.5&quot;E" />
 
   <!-- Favicon (1-bit pixelated KÖKI logo) -->
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAAXNSR0IArs4c6QAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAQKADAAQAAAABAAAAQAAAAABlmWCKAAACrUlEQVR4Ae1agY7rIAxbT/f/v7w7S7PkZdDSEKAdVHoiBBJsJ/Q66W2Px+P5/2/a52da5i/i0wvwqx3wfL7fhm3bdPm29h6vNwHA8FtIa7WUkxVj+ivQVACrtlblKjYu+fvFvwqyTjiadkAnDlXH3FaAqOu1rkBV/3xB8G2vQJT2S4AoJe+aZ3XAXSsXhXt1QJSSnjxRHzOesxkzrANAXn+mAtAIQYZ+CSphKwYr1Hoc1gEgNoq0itpVAK242gCEufUp0Fb28CuALiDxER0xRAAQJlm1W1V5L2/XKwAgrDZt7YA9oK3WugmgxC1pznVPK8I2bzcBSBIASBS+1IN17kmtR/q6vQMsoRz5SHIlubIdYAGXJKvdo2eqnctbsicXS39WgNoKKTi1cbBeBwLxjLUYcWZWAA8gjcmRJGiOjIFINsYKx72RY/N3AIkBtNp7JEr37eUoXWsuAIDUEKqJLRGh2RUgcYy2tUuAgTjJ0y6JO7snVAAA5UObo0cE5kJsTTzzpMamV0DJpw4v8TEH9kKE6Ce0AxScAle/125BHlhCBSBpjjjAC1xzIA/m6lMb694nTAAA4j31kLaEjnJ5zkiJFP4OUCJRIBU4hVZfjR3WAQoCxKPJq7Bq67keO0wAgGJ1CJCjB1gqxuaz81TMkS9MAD0I1Qc42wUKWG3Gqk9trKdyWR/znBlD3gEAGwHmDPCovR//UdKbOCcCK0mBOMc58HFu1+08hYt7UmulPncHkLCOOFRJpUAQNImn9qivNJ/GnLHdAuAQS+IsuTNAc3t5Zm79yF8lwFHyO6w3+StwB+LEuASgErOOqwNmrTx5rw6gErOOqwO08vbLTtd6262w2LyX7YDaT9zSgl1WgFICtfs+fg5ri/SqQi2Jo3jlZPeuH0NWkdnm078D/gCF6EsMmOCEUwAAAABJRU5ErkJggg==" />
@@ -13,13 +13,13 @@
   <!-- Open Graph / Social Link Preview -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://qvalita.hu/" />
-  <meta property="og:title" content="KÖKI MOZGÓLÉPCSŐ MEETUP // HAMAROSAN" />
+  <meta property="og:title" content="KÖKI MOZGÓLÉPCSŐ // ██████" />
   <meta property="og:description" content="A lépcső megállás nélkül halad. 47°27'49.7&quot;N · 19°08'53.5&quot;E — Hamarosan." />
   <meta property="og:image" content="https://qvalita.hu/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="KÖKI MOZGÓLÉPCSŐ MEETUP // HAMAROSAN" />
+  <meta name="twitter:title" content="KÖKI MOZGÓLÉPCSŐ // ██████" />
   <meta name="twitter:description" content="A lépcső megállás nélkül halad. Hamarosan." />
   <meta name="twitter:image" content="https://qvalita.hu/og-image.png" />
 
@@ -749,16 +749,121 @@
       100% { transform: translateX(0); }
     }
 
-    /* Responsive tweaks for smaller screens */
+    /* Responsive tweaks for smaller screens (airy, compact mobile HUD) */
     @media (max-width: 720px) {
-      .viewport-frame { inset: 8px; }
-      .hud { inset: 8px; padding: 12px; }
+      .viewport-frame { inset: 6px; border-width: 1px; }
+      .viewport-frame::before,
+      .viewport-frame::after,
+      .frame-corner-tr,
+      .frame-corner-bl { width: 10px; height: 10px; border-width: 1px; }
+      .viewport-frame::before { top: -4px; left: -4px; }
+      .viewport-frame::after { bottom: -4px; right: -4px; }
       .frame-corner-tr { top: 2px; right: 2px; }
       .frame-corner-bl { bottom: 2px; left: 2px; }
+
+      .hud { inset: 6px; padding: 8px 10px; }
+      .top-bar { font-size: 13px; gap: 6px; letter-spacing: 0.05em; }
+      .hud-group { gap: 5px; }
+      .hud-chip {
+        padding: 3px 7px;
+        gap: 5px;
+        border-width: 1.5px;
+        box-shadow: 2px 2px 0 var(--black), 2px 2px 0 1px var(--white);
+      }
+      .hud-chip-btn {
+        padding: 3px 7px;
+        gap: 5px;
+        border-width: 1.5px;
+        box-shadow: 2px 2px 0 var(--white);
+      }
+      .blink-square { width: 6px; height: 6px; }
       .coords-pill { display: none; }
       .hint-strip { display: none; }
+      .mobile-hide { display: none; }
+
+      .hero-stage {
+        padding: clamp(54px, 11vh, 96px) 0 6px;
+        gap: 10px;
+      }
+      .transmission-tag {
+        font-size: 12px;
+        padding: 2px 9px;
+        gap: 6px;
+        letter-spacing: 0.14em;
+        border-width: 1.5px;
+      }
+      .tag-bars { height: 9px; }
+      .tag-bars span { width: 2px; }
+
+      .title-wrap {
+        padding: 10px 14px;
+        gap: 4px;
+        border-width: 1.5px;
+        box-shadow: 0 0 0 3px var(--black), 4px 4px 0 1px var(--white);
+        max-width: 90vw;
+      }
+      .title-wrap::before { top: -8px; left: 10px; font-size: 10px; padding: 0 5px; }
+      .title-wrap::after { bottom: -8px; right: 10px; font-size: 11px; padding: 0 5px; }
+
+      .title-line-1 { font-size: clamp(22px, 7.2vw, 34px); letter-spacing: 0.16em; padding-left: 0.16em; }
+      .title-line-2 { font-size: clamp(12px, 3.85vw, 18px); letter-spacing: 0.06em; padding-left: 0.06em; margin-top: 2px; }
+      .title-line-3 {
+        font-size: clamp(9px, 2.7vw, 13px);
+        letter-spacing: 0.36em;
+        padding-left: 0.36em;
+        margin-top: 6px;
+        padding-top: 7px;
+        border-top-width: 1.5px;
+      }
+
+      .date-module { gap: 6px; }
+      .soon-ribbon {
+        font-size: 11px;
+        padding: 5px 12px;
+        padding-left: calc(12px + 0.2em);
+        letter-spacing: 0.2em;
+        gap: 8px;
+        box-shadow: 0 0 0 1.5px var(--black), 0 0 0 3px var(--white);
+      }
+      .redacted-clock {
+        min-width: 0;
+        width: auto;
+        max-width: 90vw;
+        padding: 4px 10px;
+        gap: 7px;
+        font-size: 15px;
+        letter-spacing: 0.1em;
+        border-width: 1.5px;
+        white-space: nowrap;
+      }
+      .redacted-clock .clock-label { padding-right: 7px; border-right-width: 1.5px; }
+      #glitch-date { min-width: 14ch; }
+
+      .whisper-box {
+        max-width: 88vw;
+        padding: 6px 10px;
+        font-size: 14px;
+        line-height: 1.25;
+        min-height: 2.2em;
+        border-width: 1.5px;
+      }
+      .whisper-cursor { width: 6px; }
+
+      .bottom-bar {
+        font-size: 12px;
+        gap: 6px;
+        letter-spacing: 0.05em;
+        align-items: center;
+      }
+      .telemetry-strip {
+        padding: 3px 8px;
+        gap: 7px;
+        border-width: 1.5px;
+      }
+      .telemetry-sep { height: 9px; }
+
+      .dossier-panel { padding: 16px; font-size: 16px; gap: 12px; }
       .dossier-row { grid-template-columns: 1fr; gap: 2px; }
-      .redacted-clock { min-width: 0; width: 100%; max-width: 320px; }
     }
 
     /* 10-SECOND HOLD JUMPSCARE OVERLAY (100% pure B&W pixelated) */
@@ -872,22 +977,130 @@
     .gyro-banner {
       position: fixed;
       left: 50%;
-      bottom: clamp(58px, 9vh, 84px);
+      bottom: clamp(46px, 7.5vh, 72px);
       transform: translateX(-50%);
       z-index: 35;
-      width: min(560px, calc(100vw - 36px));
+      width: min(480px, calc(100vw - 28px));
+      background: var(--black);
+      color: var(--white);
+      border: 1.5px solid var(--white);
+      box-shadow: 0 0 0 2px var(--black), 4px 4px 0 var(--white);
+      padding: 9px 11px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: clamp(14px, 3.6vw, 18px);
+      letter-spacing: 0.04em;
+      line-height: 1.25;
+    }
+
+    /* INSTAGRAM / IN-APP BROWSER EXTERNAL OPENER OVERLAY */
+    .iab-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 75;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .iab-overlay.visible {
+      display: flex;
+      animation: hudReveal 0.25s steps(3) forwards;
+    }
+
+    .iab-arrow-guide {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--white);
+      color: var(--black);
+      padding: 5px 10px;
+      border: 2px solid var(--black);
+      box-shadow: 0 0 0 2px var(--white);
+      font-family: var(--font-display);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      animation: iabArrowBob 0.85s steps(2) infinite;
+    }
+
+    .iab-arrow-glyph {
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    @keyframes iabArrowBob {
+      0% { transform: translate(0, 0); }
+      50% { transform: translate(4px, -4px); }
+      100% { transform: translate(0, 0); }
+    }
+
+    .iab-card {
+      width: min(380px, 92vw);
       background: var(--black);
       color: var(--white);
       border: 2px solid var(--white);
-      box-shadow: 0 0 0 3px var(--black), 5px 5px 0 var(--white);
-      padding: 12px 14px;
-      display: none;
+      box-shadow: 0 0 0 3px var(--black), 6px 6px 0 var(--white);
+      padding: 16px 18px;
+      display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       font-family: var(--font-mono);
-      font-size: clamp(16px, 4vw, 20px);
-      letter-spacing: 0.05em;
-      line-height: 1.3;
+      font-size: 17px;
+      line-height: 1.32;
+      letter-spacing: 0.04em;
+    }
+
+    .iab-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      border-bottom: 2px solid var(--white);
+      padding-bottom: 8px;
+    }
+
+    .iab-steps {
+      padding: 8px 10px;
+      border: 1.5px dashed var(--white);
+      font-size: 16px;
+    }
+
+    .iab-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .iab-actions .hud-chip-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 7px 10px;
+      font-size: 17px;
+    }
+
+    .iab-btn-primary {
+      background: var(--white) !important;
+      color: var(--black) !important;
+    }
+
+    .iab-btn-subtle {
+      border-style: dashed !important;
+      box-shadow: none !important;
+      opacity: 0.85;
+    }
+
+    body.clean-export .iab-overlay {
+      display: none !important;
     }
 
     .gyro-banner.visible {
@@ -995,7 +1208,7 @@
     </header>
 
     <!-- CENTER MYSTERIOUS TEASER -->
-    <section class="hero-stage" aria-label="KÖKI Mozgólépcső Meetup bemutató">
+    <section class="hero-stage" aria-label="KÖKI Mozgólépcső titkosított adás">
       <div class="transmission-tag">
         <span class="tag-bars" aria-hidden="true">
           <span></span><span></span><span></span><span></span>
@@ -1007,7 +1220,7 @@
         <h1 class="hero-title">
           <span class="title-line-1 glitch-host" id="t-line-1" data-text="KÖKI">KÖKI</span>
           <span class="title-line-2 glitch-host" id="t-line-2" data-text="MOZGÓLÉPCSŐ">MOZGÓLÉPCSŐ</span>
-          <span class="title-line-3 glitch-host" id="t-line-3" data-text="MEETUP">MEETUP</span>
+          <span class="title-line-3 glitch-host" id="t-line-3" data-text="██████">██████</span>
         </h1>
       </div>
 
@@ -1033,8 +1246,8 @@
     <footer class="bottom-bar">
       <div class="telemetry-strip">
         <span>SEBESSÉG: <strong id="speed-readout">0.65</strong> M/S</span>
-        <span class="telemetry-sep" aria-hidden="true"></span>
-        <span>DŐLÉS: 30°</span>
+        <span class="telemetry-sep mobile-hide" aria-hidden="true"></span>
+        <span class="mobile-hide">DŐLÉS: 30°</span>
         <span class="telemetry-sep" aria-hidden="true"></span>
         <span id="flux-readout">FÉNY: STABIL</span>
       </div>
@@ -1058,8 +1271,8 @@
         <button type="button" class="hud-chip-btn" id="dossier-close" aria-label="Bezárás">[ X ]</button>
       </div>
       <div class="dossier-row">
-        <span class="dossier-key">ESEMÉNY</span>
-        <span>KÖKI Mozgólépcső Meetup</span>
+        <span class="dossier-key">TÁRGY</span>
+        <span>KÖKI Mozgólépcső [ ██████ ]</span>
       </div>
       <div class="dossier-row">
         <span class="dossier-key">HELYSZÍN</span>
@@ -1080,6 +1293,31 @@
       <div class="dossier-footer">
         <span>TARTSD A KURZORT: TÚLTERHELÉS</span>
         <span>ESC = KILÉPÉS</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSTAGRAM / IN-APP BROWSER EXTERNAL OPENER OVERLAY -->
+  <div class="iab-overlay" id="iab-overlay" role="dialog" aria-modal="true" aria-labelledby="iab-heading">
+    <div class="iab-arrow-guide" id="iab-arrow-guide" aria-hidden="true">
+      <span>••• MENÜ</span>
+      <span class="iab-arrow-glyph">↗</span>
+    </div>
+    <div class="iab-card">
+      <div class="iab-title" id="iab-heading">
+        <span class="gyro-warn-tag">!</span>
+        <span>KÜLSŐ BÖNGÉSZŐ AJÁNLOTT</span>
+      </div>
+      <div id="iab-desc">
+        Az Instagram beépített böngészője korlátozza a hangot és a döntögetős zseblámpát.
+      </div>
+      <div class="iab-steps" id="iab-steps">
+        Koppints fent jobb oldalon a <strong>•••</strong> ikonra → <strong>Megnyitás külső böngészőben</strong> (Safari / Chrome)!
+      </div>
+      <div class="iab-actions">
+        <button type="button" class="hud-chip-btn iab-btn-primary interactive" id="iab-open-android" style="display:none;">MEGNYITÁS CHROME-BAN ↗</button>
+        <button type="button" class="hud-chip-btn interactive" id="iab-copy-btn">LINK MÁSOLÁSA (qvalita.hu)</button>
+        <button type="button" class="hud-chip-btn iab-btn-subtle interactive" id="iab-continue-btn">FOLYTATÁS ITT</button>
       </div>
     </div>
   </div>
@@ -1729,8 +1967,19 @@
       setTimeout(() => {
         scrambleElement(tLine1, 'KÖKI', 600);
         scrambleElement(tLine2, 'MOZGÓLÉPCSŐ', 880);
-        scrambleElement(tLine3, 'MEETUP', 720);
+        scrambleElement(tLine3, '██████', 720);
       }, 520);
+
+      // Keep the redacted 3rd line subtly flickering with classified blocks
+      const redactedChars = '█▓▒█';
+      setInterval(() => {
+        const blocks = ['█','█','█','█','█','█'];
+        const i = Math.floor(Math.random() * blocks.length);
+        blocks[i] = redactedChars[Math.floor(Math.random() * redactedChars.length)];
+        const s = blocks.join('');
+        tLine3.textContent = s;
+        tLine3.setAttribute('data-text', s);
+      }, 340);
 
       // Periodic pure B&W horizontal slice glitch bursts on title
       function triggerTitleGlitch() {
@@ -1911,19 +2160,28 @@
       });
 
       /* =====================================================================
-         5. OPTIONAL SYNTHESIZED LIMINAL AUDIO (Web Audio API, 0 external files)
+         5. SYNTHESIZED LIMINAL AUDIO (Safari iOS/macOS + Chrome bulletproof)
       ===================================================================== */
       const audioBtn = document.getElementById('audio-btn');
       const audioLabel = document.getElementById('audio-label');
+
+      // iOS 17+ Safari Audio Session: allow sound even when hardware silent switch is on
+      if ('audioSession' in navigator) {
+        try { navigator.audioSession.type = 'playback'; } catch (_) {}
+      }
 
       const audioEngine = {
         ctx: null,
         master: null,
         osc1: null,
         osc2: null,
+        osc3: null,
         filter: null,
         humGain: null,
         enabled: true,
+        isRunning() {
+          return Boolean(this.ctx && this.ctx.state === 'running');
+        },
         init() {
           if (this.ctx) return;
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1933,46 +2191,69 @@
           this.master.gain.value = 0.0;
           this.master.connect(this.ctx.destination);
 
-          // Low mechanical escalator hum (50Hz + 100Hz harmonics)
+          // Rich mechanical escalator hum (55Hz + 110.5Hz + 165.8Hz so it's audible on iPhone/MacBook speakers!)
           const osc1 = this.ctx.createOscillator();
           osc1.type = 'sawtooth';
-          osc1.frequency.value = 50;
+          osc1.frequency.value = 55;
 
           const osc2 = this.ctx.createOscillator();
           osc2.type = 'triangle';
-          osc2.frequency.value = 100.4;
+          osc2.frequency.value = 110.5;
+
+          const osc3 = this.ctx.createOscillator();
+          osc3.type = 'sawtooth';
+          osc3.frequency.value = 165.8;
+
+          const g3 = this.ctx.createGain();
+          g3.gain.value = 0.28;
 
           const filter = this.ctx.createBiquadFilter();
           filter.type = 'lowpass';
-          filter.frequency.value = 170;
+          filter.frequency.value = 340;
+          filter.Q.value = 1.4;
 
           const humGain = this.ctx.createGain();
-          humGain.gain.value = 0.16;
+          humGain.gain.value = 0.24;
 
           osc1.connect(filter);
           osc2.connect(filter);
+          osc3.connect(g3);
+          g3.connect(filter);
           filter.connect(humGain);
           humGain.connect(this.master);
 
           osc1.start();
           osc2.start();
+          osc3.start();
 
           this.osc1 = osc1;
           this.osc2 = osc2;
+          this.osc3 = osc3;
           this.filter = filter;
           this.humGain = humGain;
         },
+        safariSilentKick() {
+          // Synchronous 1-sample silent buffer playback wakes Safari / iOS WebKit audio hardware reliably
+          if (!this.ctx) return;
+          try {
+            const buf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+          } catch (_) {}
+        },
         setTension(t) {
-          if (!this.ctx || !this.osc1 || !this.osc2 || !this.filter) return;
+          if (!this.ctx || !this.osc1 || !this.osc2 || !this.osc3 || !this.filter) return;
           const clamped = Math.max(0, Math.min(1, t));
           const now = this.ctx.currentTime;
-          this.osc1.frequency.setTargetAtTime(50 + clamped * 68, now, 0.08);
-          this.osc2.frequency.setTargetAtTime(100.4 + clamped * 140, now, 0.08);
-          this.filter.frequency.setTargetAtTime(170 + clamped * 680, now, 0.08);
+          this.osc1.frequency.setTargetAtTime(55 + clamped * 72, now, 0.08);
+          this.osc2.frequency.setTargetAtTime(110.5 + clamped * 145, now, 0.08);
+          this.osc3.frequency.setTargetAtTime(165.8 + clamped * 215, now, 0.08);
+          this.filter.frequency.setTargetAtTime(340 + clamped * 780, now, 0.08);
         },
         playMechanicalThud(startTime, freqStart, freqEnd, level) {
           if (!this.ctx || !this.master) return;
-          // Heavy low relay impact
           const osc = this.ctx.createOscillator();
           const g = this.ctx.createGain();
           osc.type = 'triangle';
@@ -1985,7 +2266,6 @@
           osc.start(startTime);
           osc.stop(startTime + 0.21);
 
-          // Metallic brake / gear clack noise
           const len = Math.floor(this.ctx.sampleRate * 0.11);
           const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
           const d = buf.getChannelData(0);
@@ -1996,10 +2276,10 @@
           src.buffer = buf;
           const bp = this.ctx.createBiquadFilter();
           bp.type = 'bandpass';
-          bp.frequency.value = 340;
-          bp.Q.value = 2.0;
+          bp.frequency.value = 460;
+          bp.Q.value = 1.8;
           const ng = this.ctx.createGain();
-          ng.gain.setValueAtTime(level * 0.65, startTime);
+          ng.gain.setValueAtTime(level * 0.7, startTime);
           ng.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.11);
           src.connect(bp);
           bp.connect(ng);
@@ -2008,46 +2288,43 @@
         },
         playEscalatorReverse() {
           if (!this.enabled) return;
-          if (!this.ctx) this.init();
-          if (!this.ctx) return;
-          if (this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
-          }
-          this.applyGain();
-          if (!this.osc1 || !this.osc2 || !this.filter || !this.humGain) return;
+          this.unlockFromGesture();
+          if (!this.ctx || !this.osc1 || !this.osc2 || !this.osc3 || !this.filter || !this.humGain) return;
 
           const now = this.ctx.currentTime;
-
-          // Cancel any running pitch/gain ramps cleanly
           this.osc1.frequency.cancelScheduledValues(now);
           this.osc2.frequency.cancelScheduledValues(now);
+          this.osc3.frequency.cancelScheduledValues(now);
           this.filter.frequency.cancelScheduledValues(now);
           this.humGain.gain.cancelScheduledValues(now);
 
-          // --- PHASE 1 (0.00s -> 0.90s): Dramatic heavy brake CLUNK & power-down groan ---
-          this.playMechanicalThud(now, 110, 28, 0.36);
+          // PHASE 1 (0.00s -> 0.90s): Heavy brake CLUNK & power-down groan
+          this.playMechanicalThud(now, 145, 36, 0.40);
 
-          this.osc1.frequency.setValueAtTime(Math.max(20, this.osc1.frequency.value), now);
-          this.osc1.frequency.exponentialRampToValueAtTime(11.5, now + 0.88);
+          this.osc1.frequency.setValueAtTime(Math.max(22, this.osc1.frequency.value), now);
+          this.osc1.frequency.exponentialRampToValueAtTime(14.0, now + 0.88);
 
-          this.osc2.frequency.setValueAtTime(Math.max(40, this.osc2.frequency.value), now);
-          this.osc2.frequency.exponentialRampToValueAtTime(23.0, now + 0.88);
+          this.osc2.frequency.setValueAtTime(Math.max(44, this.osc2.frequency.value), now);
+          this.osc2.frequency.exponentialRampToValueAtTime(28.0, now + 0.88);
 
-          this.filter.frequency.setValueAtTime(240, now);
-          this.filter.frequency.exponentialRampToValueAtTime(52, now + 0.88);
+          this.osc3.frequency.setValueAtTime(Math.max(66, this.osc3.frequency.value), now);
+          this.osc3.frequency.exponentialRampToValueAtTime(42.0, now + 0.88);
 
-          this.humGain.gain.setValueAtTime(0.24, now);
+          this.filter.frequency.setValueAtTime(420, now);
+          this.filter.frequency.exponentialRampToValueAtTime(95, now + 0.88);
+
+          this.humGain.gain.setValueAtTime(0.30, now);
           this.humGain.gain.linearRampToValueAtTime(0.001, now + 0.90);
 
-          // --- PHASE 2 (0.90s -> 1.38s): Eerie silence + solenoid click + station warning double-beep ---
-          this.playMechanicalThud(now + 1.04, 160, 62, 0.22);
+          // PHASE 2 (0.90s -> 1.38s): Eerie silence + solenoid click + station warning double-beep
+          this.playMechanicalThud(now + 1.04, 190, 78, 0.26);
 
           [1.10, 1.24].forEach((offset, idx) => {
             const beep = this.ctx.createOscillator();
             const bg = this.ctx.createGain();
             beep.type = 'square';
             beep.frequency.setValueAtTime(idx === 0 ? 740 : 988, now + offset);
-            bg.gain.setValueAtTime(0.045, now + offset);
+            bg.gain.setValueAtTime(0.065, now + offset);
             bg.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.085);
             beep.connect(bg);
             bg.connect(this.master);
@@ -2055,28 +2332,30 @@
             beep.stop(now + offset + 0.09);
           });
 
-          // --- PHASE 3 (1.38s -> 2.30s): Heavy starter THUD & motor spool-up in opposite direction ---
-          this.playMechanicalThud(now + 1.38, 82, 26, 0.38);
+          // PHASE 3 (1.38s -> 2.30s): Starter THUD & motor spool-up in opposite direction
+          this.playMechanicalThud(now + 1.38, 120, 34, 0.42);
 
-          this.osc1.frequency.setValueAtTime(13.0, now + 1.38);
-          this.osc1.frequency.exponentialRampToValueAtTime(50.0, now + 2.28);
+          this.osc1.frequency.setValueAtTime(15.0, now + 1.38);
+          this.osc1.frequency.exponentialRampToValueAtTime(55.0, now + 2.28);
 
-          this.osc2.frequency.setValueAtTime(26.0, now + 1.38);
-          this.osc2.frequency.exponentialRampToValueAtTime(100.4, now + 2.28);
+          this.osc2.frequency.setValueAtTime(30.0, now + 1.38);
+          this.osc2.frequency.exponentialRampToValueAtTime(110.5, now + 2.28);
 
-          this.filter.frequency.setValueAtTime(60, now + 1.38);
-          this.filter.frequency.exponentialRampToValueAtTime(170, now + 2.28);
+          this.osc3.frequency.setValueAtTime(45.0, now + 1.38);
+          this.osc3.frequency.exponentialRampToValueAtTime(165.8, now + 2.28);
+
+          this.filter.frequency.setValueAtTime(100, now + 1.38);
+          this.filter.frequency.exponentialRampToValueAtTime(340, now + 2.28);
 
           this.humGain.gain.setValueAtTime(0.01, now + 1.38);
-          this.humGain.gain.linearRampToValueAtTime(0.22, now + 1.72);
-          this.humGain.gain.linearRampToValueAtTime(0.16, now + 2.30);
+          this.humGain.gain.linearRampToValueAtTime(0.30, now + 1.72);
+          this.humGain.gain.linearRampToValueAtTime(0.24, now + 2.30);
         },
         playJumpscare(isFace = true) {
-          if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+          if (!this.ctx || !this.enabled || !this.isRunning()) return;
           const now = this.ctx.currentTime;
           const dur = isFace ? 0.15 : 0.38;
 
-          // Filtered white-noise burst for analog static shock
           const sampleCount = Math.floor(this.ctx.sampleRate * dur);
           const noiseBuf = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
           const ch = noiseBuf.getChannelData(0);
@@ -2093,7 +2372,7 @@
           bp.Q.value = isFace ? 1.2 : 2.2;
 
           const nGain = this.ctx.createGain();
-          nGain.gain.setValueAtTime(isFace ? 0.42 : 0.28, now);
+          nGain.gain.setValueAtTime(isFace ? 0.44 : 0.30, now);
           nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
           noise.connect(bp);
@@ -2101,15 +2380,14 @@
           nGain.connect(this.master);
           noise.start(now);
 
-          // Dissonant 8-bit horror chord shriek (face) or eerie low warning buzz (text)
-          const freqs = isFace ? [110, 155.5, 466.2, 622.3] : [73.4, 77.8, 146.8];
+          const freqs = isFace ? [146.8, 220, 466.2, 622.3] : [110, 116.5, 220];
           freqs.forEach((freq) => {
             const osc = this.ctx.createOscillator();
             const g = this.ctx.createGain();
             osc.type = isFace ? 'sawtooth' : 'square';
             osc.frequency.setValueAtTime(freq * (isFace ? 1.18 : 1.04), now);
             osc.frequency.exponentialRampToValueAtTime(freq * (isFace ? 0.72 : 0.86), now + dur);
-            g.gain.setValueAtTime(isFace ? 0.16 : 0.09, now);
+            g.gain.setValueAtTime(isFace ? 0.16 : 0.10, now);
             g.gain.exponentialRampToValueAtTime(0.001, now + dur);
             osc.connect(g);
             g.connect(this.master);
@@ -2121,27 +2399,45 @@
           if (!this.ctx || !this.master) return;
           const now = this.ctx.currentTime;
           this.master.gain.cancelScheduledValues(now);
-          this.master.gain.setTargetAtTime(this.enabled ? 0.35 : 0.0, now, 0.12);
+          this.master.gain.setTargetAtTime(this.enabled ? 0.48 : 0.0, now, 0.08);
         },
-        unlockAndStart() {
+        unlockFromGesture() {
           if (!this.enabled) return;
+          if ('audioSession' in navigator) {
+            try { navigator.audioSession.type = 'playback'; } catch (_) {}
+          }
           if (!this.ctx) this.init();
           if (!this.ctx) return;
-          if (this.ctx.state === 'suspended') {
+          this.safariSilentKick();
+          if (this.ctx.state !== 'running') {
             this.ctx.resume().then(() => {
               if (this.enabled) this.applyGain();
             }).catch(() => {});
-          } else {
-            this.applyGain();
           }
+          this.applyGain();
         },
         toggle() {
+          if ('audioSession' in navigator) {
+            try { navigator.audioSession.type = 'playback'; } catch (_) {}
+          }
           if (!this.ctx) this.init();
           if (!this.ctx) return;
 
+          // If enabled was already true on load but Safari kept ctx suspended/interrupted until first tap,
+          // let clicking HANG: BE turn it off cleanly only if already running; otherwise wake it up!
+          if (this.enabled && this.ctx.state !== 'running') {
+            this.safariSilentKick();
+            this.ctx.resume().then(() => this.applyGain()).catch(() => {});
+            this.applyGain();
+            return;
+          }
+
           this.enabled = !this.enabled;
-          if (this.enabled && this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
+          if (this.enabled) {
+            this.safariSilentKick();
+            if (this.ctx.state !== 'running') {
+              this.ctx.resume().then(() => this.applyGain()).catch(() => {});
+            }
           }
           this.applyGain();
 
@@ -2150,29 +2446,29 @@
           if (this.enabled) this.playPulseTone();
         },
         playStepTick() {
-          if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+          if (!this.ctx || !this.enabled || !this.isRunning()) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'square';
-          osc.frequency.setValueAtTime(140, now);
-          osc.frequency.exponentialRampToValueAtTime(55, now + 0.03);
-          gain.gain.setValueAtTime(0.035, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(85, now + 0.03);
+          gain.gain.setValueAtTime(0.065, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.036);
           osc.connect(gain);
           gain.connect(this.master);
           osc.start(now);
           osc.stop(now + 0.04);
         },
         playPulseTone() {
-          if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+          if (!this.ctx || !this.enabled || !this.isRunning()) return;
           const now = this.ctx.currentTime;
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = 'square';
           osc.frequency.setValueAtTime(660, now);
           osc.frequency.setValueAtTime(440, now + 0.05);
-          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.setValueAtTime(0.075, now);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
           osc.connect(gain);
           gain.connect(this.master);
@@ -2181,23 +2477,23 @@
         }
       };
 
-      // Attempt immediate start; if browser autoplay policy suspends Web Audio,
-      // unlock seamlessly on the first user interaction anywhere on the page.
-      audioEngine.unlockAndStart();
-
-      function handleAutoplayUnlock(e) {
+      // Safari-safe unlock: create & wake AudioContext synchronously inside real user gestures
+      // (click / touchend / touchstart / mousedown / keydown) so iOS & macOS Safari never lock it silent!
+      function handleSafariAudioUnlock(e) {
         if (!audioEngine.enabled) return;
-        if (e.target && e.target.closest && e.target.closest('#audio-btn')) return;
-        audioEngine.unlockAndStart();
-        if (audioEngine.ctx && audioEngine.ctx.state === 'running') {
-          window.removeEventListener('pointerdown', handleAutoplayUnlock, true);
-          window.removeEventListener('keydown', handleAutoplayUnlock, true);
-          window.removeEventListener('touchstart', handleAutoplayUnlock, true);
-        }
+        if (e && e.target && e.target.closest && e.target.closest('#audio-btn')) return;
+        audioEngine.unlockFromGesture();
       }
-      window.addEventListener('pointerdown', handleAutoplayUnlock, true);
-      window.addEventListener('keydown', handleAutoplayUnlock, true);
-      window.addEventListener('touchstart', handleAutoplayUnlock, true);
+      ['touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach((ev) => {
+        window.addEventListener(ev, handleSafariAudioUnlock, { capture: true, passive: true });
+      });
+
+      // Re-unlock automatically if iOS Safari interrupts audio when switching apps/tabs
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && audioEngine.enabled && audioEngine.ctx && audioEngine.ctx.state !== 'running') {
+          audioEngine.ctx.resume().then(() => audioEngine.applyGain()).catch(() => {});
+        }
+      });
 
       audioBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2257,6 +2553,74 @@
           updateFluxReadout(false);
         }, showFace ? 110 : 450);
       }
+
+      /* =====================================================================
+         5C. INSTAGRAM / IN-APP BROWSER DETECTION & EXTERNAL BROWSER OPENER
+      ===================================================================== */
+      const uaStr = navigator.userAgent || '';
+      const forceIabPreview = new URLSearchParams(window.location.search).get('iab') === '1';
+      const isInAppBrowser = forceIabPreview || /Instagram|FBAN|FBAV|FB_IAB|Messenger|Musical_ly|BytedanceWebview|TikTok/i.test(uaStr);
+      const isAndroidDevice = /Android/i.test(uaStr);
+
+      const iabOverlay = document.getElementById('iab-overlay');
+      const iabOpenAndroidBtn = document.getElementById('iab-open-android');
+      const iabCopyBtn = document.getElementById('iab-copy-btn');
+      const iabContinueBtn = document.getElementById('iab-continue-btn');
+      let iabDismissed = !isInAppBrowser;
+
+      function openInExternalBrowserAndroid() {
+        const cleanUrl = window.location.href.replace(/^https?:\/\//i, '');
+        window.location.href = `intent://${cleanUrl}#Intent;scheme=https;action=android.intent.action.VIEW;end`;
+      }
+
+      if (isInAppBrowser && !cleanExportMode) {
+        if (isAndroidDevice) {
+          iabOpenAndroidBtn.style.display = 'inline-flex';
+          // Attempt seamless external browser jump on Android (falls back cleanly to overlay if blocked)
+          if (!forceIabPreview) {
+            setTimeout(openInExternalBrowserAndroid, 350);
+          }
+        }
+        setTimeout(() => {
+          if (!iabDismissed) {
+            iabOverlay.classList.add('visible');
+          }
+        }, 700);
+      }
+
+      iabOpenAndroidBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openInExternalBrowserAndroid();
+      });
+
+      iabCopyBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const urlToCopy = window.location.hostname === 'localhost' ? 'https://qvalita.hu' : window.location.href;
+        try {
+          await navigator.clipboard.writeText(urlToCopy);
+          iabCopyBtn.textContent = 'LINK MÁSOLVA ✓';
+        } catch (_) {
+          const tmp = document.createElement('input');
+          tmp.value = urlToCopy;
+          document.body.appendChild(tmp);
+          tmp.select();
+          document.execCommand('copy');
+          document.body.removeChild(tmp);
+          iabCopyBtn.textContent = 'LINK MÁSOLVA ✓';
+        }
+        setTimeout(() => {
+          iabCopyBtn.textContent = 'LINK MÁSOLÁSA (qvalita.hu)';
+        }, 2200);
+      });
+
+      iabContinueBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        iabDismissed = true;
+        iabOverlay.classList.remove('visible');
+        if (isTouchDevice && !gyro.active) {
+          maybePromptGyro();
+        }
+      });
 
       /* =====================================================================
          6. MOBILE GYROSCOPE TILT FLASHLIGHT + PERMISSION / WARNING UI
@@ -2402,19 +2766,24 @@
         }
       }
 
-      if (isTouchDevice && !cleanExportMode) {
+      function maybePromptGyro() {
+        if (!isTouchDevice || cleanExportMode || !iabDismissed) return;
         if ('DeviceOrientationEvent' in window && typeof DeviceOrientationEvent.requestPermission === 'function') {
-          // iOS Safari requires a user tap to show the native OS permission popup -> show clear prompt after boot
-          setTimeout(() => {
-            if (!gyro.active) {
-              showGyroWarning(
-                'A legjobb működés érdekében engedélyezd a mozgásérzékelőt — így a telefon döntögetésével tudod irányítani a zseblámpát.',
-                'ENGEDÉLYEZÉS'
-              );
-            }
-          }, 1250);
+          if (!gyro.active) {
+            showGyroWarning(
+              'A legjobb működés érdekében engedélyezd a mozgásérzékelőt — így a telefon döntögetésével tudod irányítani a zseblámpát.',
+              'ENGEDÉLYEZÉS'
+            );
+          }
         } else if ('DeviceOrientationEvent' in window) {
-          // Android & other mobile browsers: attempt automatic activation, warn if blocked
+          attachGyroListener();
+        }
+      }
+
+      if (isTouchDevice && !cleanExportMode && iabDismissed) {
+        if ('DeviceOrientationEvent' in window && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          setTimeout(maybePromptGyro, 1250);
+        } else if ('DeviceOrientationEvent' in window) {
           attachGyroListener();
         }
       }
@@ -2486,8 +2855,8 @@
         }
         pixelCursor.classList.add('is-down');
 
-        const clickedControl = e.target && e.target.closest && e.target.closest('button, .gyro-banner');
-        if (!dossierBackdrop.classList.contains('open') && !clickedControl) {
+        const clickedControl = e.target && e.target.closest && e.target.closest('button, .gyro-banner, .iab-overlay');
+        if (!dossierBackdrop.classList.contains('open') && !iabOverlay.classList.contains('visible') && !clickedControl) {
           pointer.down = true;
           pointer.holdTime = 0;
           pointer.holdTriggered = false;
