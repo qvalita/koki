@@ -171,6 +171,37 @@
       white-space: nowrap;
     }
 
+    .hud-chip-btn {
+      font-family: var(--font-mono);
+      font-size: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: var(--white);
+      background: var(--black);
+      border: 2px solid var(--white);
+      box-shadow: 3px 3px 0 var(--white);
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.1;
+      white-space: nowrap;
+      transition: transform 80ms steps(2), background-color 80ms steps(2), color 80ms steps(2);
+    }
+
+    .hud-chip-btn:hover,
+    .hud-chip-btn:focus-visible {
+      background: var(--white);
+      color: var(--black);
+      outline: none;
+    }
+
+    .top-right-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .blink-square {
       display: inline-block;
       width: 9px;
@@ -308,14 +339,16 @@
       padding-top: 4px;
     }
 
-    /* Pure B&W horizontal pixel-slice glitch */
+    /* Chromatic RGB horizontal pixel-slice glitch + Phase 05 electric vibration */
     .glitch-host {
       position: relative;
       display: inline-block;
+      animation: chromaIdle 2.8s steps(2) infinite;
     }
 
     .glitch-host.is-glitching {
-      animation: sliceJitter 0.22s steps(3) 1;
+      animation: sliceJitter 0.28s steps(4) 1;
+      text-shadow: -4px 0 #ff004c, 4px 0 #00ffe5, 0 0 12px rgba(0, 255, 85, 0.45);
     }
 
     .glitch-host.is-glitching::before,
@@ -324,18 +357,57 @@
       position: absolute;
       inset: 0;
       background: var(--black);
-      color: var(--white);
       pointer-events: none;
     }
 
     .glitch-host.is-glitching::before {
-      clip-path: inset(12% 0 56% 0);
-      transform: translateX(-6px);
+      color: #00ffe5;
+      clip-path: inset(10% 0 54% 0);
+      transform: translateX(-7px);
     }
 
     .glitch-host.is-glitching::after {
-      clip-path: inset(60% 0 10% 0);
-      transform: translateX(6px);
+      color: #ff004c;
+      clip-path: inset(56% 0 8% 0);
+      transform: translateX(7px);
+    }
+
+    /* Phase 05 periodic seismic screen tremor + chromatic surge */
+    body.is-surging .hud,
+    body.is-surging .viewport-frame {
+      animation: quakeShake 0.34s steps(6) 1 !important;
+      opacity: 1 !important;
+    }
+
+    body.is-surging .viewport-frame {
+      border-color: #00ff55;
+      box-shadow: -3px 0 0 rgba(255, 0, 76, 0.75), 3px 0 0 rgba(0, 255, 229, 0.75), inset 0 0 28px rgba(0, 255, 85, 0.16);
+    }
+
+    body.is-surging .title-wrap {
+      box-shadow:
+        0 0 0 4px var(--black),
+        -4px 0 0 1px #ff004c,
+        4px 0 0 1px #00ffe5,
+        6px 6px 0 2px #00ff55;
+    }
+
+    /* Subtle colorful edge vignette breathing at Phase 05 */
+    .chroma-aura {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.22;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(0, 255, 229, 0.16), transparent 42%),
+        radial-gradient(circle at 80% 75%, rgba(255, 0, 76, 0.16), transparent 42%),
+        radial-gradient(circle at 50% 50%, rgba(0, 255, 85, 0.12), transparent 55%);
+      animation: auraBreath 3.2s ease-in-out infinite;
+    }
+
+    body.is-surging .chroma-aura {
+      opacity: 0.65;
     }
 
     /* STEPPED PIXEL LOADING BAR */
@@ -354,6 +426,7 @@
       padding: 6px 8px;
       border: 2px solid var(--white);
       background: var(--black);
+      box-shadow: 0 0 14px rgba(0, 255, 85, 0.18);
     }
 
     .pixel-meter span {
@@ -367,7 +440,11 @@
     .pixel-meter span.active-green {
       background: #00ff55;
       opacity: 1;
-      animation: greenPulse 1.6s ease-in-out infinite;
+      animation: greenPulse 1.15s ease-in-out infinite;
+    }
+
+    .pixel-meter span.next-charge {
+      animation: sixthSpark 2.4s steps(3) infinite;
     }
 
     .whisper-line {
@@ -465,8 +542,31 @@
     }
     @keyframes blinkStep { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
     @keyframes greenPulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(0, 255, 85, 0.55); }
-      50% { opacity: 0.22; box-shadow: 0 0 0 rgba(0, 255, 85, 0); }
+      0%, 100% { opacity: 1; box-shadow: 0 0 10px rgba(0, 255, 85, 0.75); }
+      50% { opacity: 0.24; box-shadow: 0 0 0 rgba(0, 255, 85, 0); }
+    }
+    @keyframes sixthSpark {
+      0%, 82%, 100% { opacity: 0.16; background: var(--white); box-shadow: none; }
+      86% { opacity: 0.65; background: #00ffe5; box-shadow: 0 0 8px rgba(0, 255, 229, 0.6); }
+      92% { opacity: 0.18; background: #ff004c; box-shadow: none; }
+    }
+    @keyframes chromaIdle {
+      0%, 88%, 100% { text-shadow: none; }
+      91% { text-shadow: -2px 0 rgba(255, 0, 76, 0.85), 2px 0 rgba(0, 255, 229, 0.85); }
+      95% { text-shadow: 2px 0 rgba(0, 255, 85, 0.75), -2px 0 rgba(180, 0, 255, 0.75); }
+    }
+    @keyframes quakeShake {
+      0%   { transform: translate(0, 0); }
+      16%  { transform: translate(-5px, 3px); }
+      33%  { transform: translate(6px, -4px); }
+      50%  { transform: translate(-4px, -3px); }
+      66%  { transform: translate(5px, 4px); }
+      83%  { transform: translate(-3px, 2px); }
+      100% { transform: translate(0, 0); }
+    }
+    @keyframes auraBreath {
+      0%, 100% { opacity: 0.18; }
+      50% { opacity: 0.34; }
     }
     @keyframes signalBar { 0% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0.5); } }
     @keyframes sliceJitter {
@@ -491,6 +591,8 @@
       .hud { inset: 6px; padding: 8px 10px; }
       .top-bar, .bottom-bar { font-size: 13px; gap: 6px; }
       .hud-chip { padding: 3px 7px; border-width: 1.5px; box-shadow: 2px 2px 0 var(--black), 2px 2px 0 1px var(--white); }
+      .hud-chip-btn { padding: 3px 7px; border-width: 1.5px; box-shadow: 2px 2px 0 var(--white); }
+      .top-right-group { gap: 5px; }
       .blink-square { width: 6px; height: 6px; }
       .coords-pill { display: none; }
       .status-tag { font-size: 12px; padding: 2px 9px; letter-spacing: 0.14em; border-width: 1.5px; }
@@ -508,6 +610,7 @@
 <body>
   <canvas id="dust-canvas" aria-hidden="true"></canvas>
   <div class="scanlines" aria-hidden="true"></div>
+  <div class="chroma-aura" aria-hidden="true"></div>
 
   <div class="viewport-frame" aria-hidden="true"></div>
   <div class="frame-corner-tr" aria-hidden="true"></div>
@@ -527,9 +630,15 @@
 
       <div class="coords-pill">47°27'49.7"N · 19°08'53.5"E</div>
 
-      <div class="hud-chip">
-        <span>JEL:</span>
-        <span id="signal-state">AKTÍV</span>
+      <div class="top-right-group">
+        <button type="button" class="hud-chip-btn" id="audio-btn" aria-pressed="true" aria-label="Horror hangok ki- és bekapcsolása">
+          <span>HANG:</span>
+          <span id="audio-label">BE</span>
+        </button>
+        <div class="hud-chip">
+          <span>JEL:</span>
+          <span id="signal-state">AKTÍV</span>
+        </div>
       </div>
     </header>
 
@@ -538,7 +647,7 @@
         <span class="tag-bars" aria-hidden="true">
           <span></span><span></span><span></span><span></span>
         </span>
-        <span>FÁZIS 03</span>
+        <span>FÁZIS 05</span>
       </div>
 
       <div class="title-wrap" id="title-card">
@@ -555,9 +664,9 @@
           <span class="active-green"></span>
           <span class="active-green"></span>
           <span class="active-green"></span>
-          <span></span>
-          <span></span>
-          <span></span>
+          <span class="active-green"></span>
+          <span class="active-green"></span>
+          <span class="next-charge"></span>
         </div>
       </div>
 
@@ -589,18 +698,23 @@
     (() => {
       'use strict';
 
-      // Sparse slow-drifting 1-bit pixel dust on pure #000000 background
+      // Charged pixel dust + colorful shockwave rings & neon glitch bars on pure #000000
       const canvas = document.getElementById('dust-canvas');
       const ctx = canvas.getContext('2d', { alpha: false });
       let gw = 240, gh = 135;
 
-      const motes = Array.from({ length: 34 }, () => ({
+      const SURGE_COLORS = ['#00ff55', '#00ffe5', '#ff004c', '#b400ff', '#ffffff'];
+      const motes = Array.from({ length: 48 }, (_, i) => ({
         x: Math.random(),
         y: Math.random(),
-        vy: 0.008 + Math.random() * 0.018,
-        vx: (Math.random() - 0.5) * 0.004,
-        blinkPhase: Math.random() * 6.28
+        vy: 0.014 + Math.random() * 0.030,
+        vx: (Math.random() - 0.5) * 0.008,
+        blinkPhase: Math.random() * 6.28,
+        col: i % 5 === 0 ? SURGE_COLORS[i % 4] : '#ffffff'
       }));
+
+      const rings = [];
+      let surgeActiveUntil = 0;
 
       function resize() {
         const px = window.innerWidth < 720 ? 3 : 4;
@@ -615,23 +729,61 @@
       let lastTs = performance.now();
       function drawDust(ts) {
         requestAnimationFrame(drawDust);
-        if (ts - lastTs < 33) return; // calm ~30fps on pure black
+        if (ts - lastTs < 28) return; // smooth ~35fps on pure black
         const dt = Math.min(0.05, (ts - lastTs) / 1000);
         lastTs = ts;
 
+        const isSurging = ts < surgeActiveUntil;
+
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, gw, gh);
-        ctx.fillStyle = '#ffffff';
 
+        // Expanding colorful pixelated energy shockwaves radiating from center
+        const cx = (gw / 2) | 0;
+        const cy = (gh / 2) | 0;
+        for (let rIdx = rings.length - 1; rIdx >= 0; rIdx--) {
+          const ring = rings[rIdx];
+          ring.r += ring.spd * dt;
+          if (ring.r > Math.max(gw, gh) * 0.85) {
+            rings.splice(rIdx, 1);
+            continue;
+          }
+          ctx.fillStyle = ring.col;
+          const steps = Math.max(24, Math.floor(ring.r * 2.4));
+          for (let s = 0; s < steps; s++) {
+            const ang = (s / steps) * Math.PI * 2;
+            const px = (cx + Math.cos(ang) * ring.r) | 0;
+            const py = (cy + Math.sin(ang) * ring.r) | 0;
+            if ((s & 1) === 0 && px >= 0 && px < gw && py >= 0 && py < gh) {
+              ctx.fillRect(px, py, 1, 1);
+            }
+          }
+        }
+
+        // Colorful horizontal glitch tear-bars during seismic surges
+        if (isSurging) {
+          const barCount = 5 + ((Math.random() * 5) | 0);
+          for (let b = 0; b < barCount; b++) {
+            const by = (Math.random() * gh) | 0;
+            const bw = ((0.18 + Math.random() * 0.65) * gw) | 0;
+            const bx = (Math.random() * (gw - bw)) | 0;
+            ctx.fillStyle = SURGE_COLORS[(Math.random() * SURGE_COLORS.length) | 0];
+            ctx.fillRect(bx, by, bw, 1);
+          }
+        }
+
+        // Drifting charged pixel motes
         const tSec = ts * 0.001;
+        const speedBoost = isSurging ? 2.6 : 1.0;
         for (let i = 0; i < motes.length; i++) {
           const m = motes[i];
-          m.y -= m.vy * dt;
-          m.x += m.vx * dt;
+          m.y -= m.vy * dt * speedBoost;
+          m.x += m.vx * dt * speedBoost;
           if (m.y < 0) { m.y = 1; m.x = Math.random(); }
           if (m.x < 0) m.x += 1;
           if (m.x > 1) m.x -= 1;
-          if (Math.sin(tSec * 2.2 + m.blinkPhase) > -0.35) {
+          if (Math.sin(tSec * 2.6 + m.blinkPhase) > -0.35) {
+            ctx.fillStyle = isSurging && (i & 1) === 0 ? SURGE_COLORS[i % 4] : m.col;
             ctx.fillRect((m.x * gw) | 0, (m.y * gh) | 0, 1, 1);
           }
         }
@@ -671,15 +823,369 @@
         scrambleElement(t2, 'INDULUNK', 760);
       }, 480);
 
-      // Periodic pure B&W slice glitch
+      // =====================================================================
+      // BRUTAL CREEPY HORROR AUDIO ENGINE (Safari iOS/macOS + Chrome safe)
+      // =====================================================================
+      const audioBtn = document.getElementById('audio-btn');
+      const audioLabel = document.getElementById('audio-label');
+
+      if ('audioSession' in navigator) {
+        try { navigator.audioSession.type = 'playback'; } catch (_) {}
+      }
+
+      const horrorAudio = {
+        ctx: null,
+        master: null,
+        comp: null,
+        enabled: true,
+        isRunning() {
+          return Boolean(this.ctx && this.ctx.state === 'running');
+        },
+        init() {
+          if (this.ctx) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+
+          // Limiter compressor so intense horror stings stay punchy & crisp without clipping
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -12;
+          comp.knee.value = 10;
+          comp.ratio.value = 8;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.18;
+
+          const master = this.ctx.createGain();
+          master.gain.value = 0.0;
+          master.connect(comp);
+          comp.connect(this.ctx.destination);
+
+          // Continuous dark subterranean reactor / void drone (44Hz + detuned 45.7Hz beating + 132Hz shadow overtone)
+          const d1 = this.ctx.createOscillator();
+          d1.type = 'sawtooth';
+          d1.frequency.value = 44;
+
+          const d2 = this.ctx.createOscillator();
+          d2.type = 'triangle';
+          d2.frequency.value = 45.7;
+
+          const d3 = this.ctx.createOscillator();
+          d3.type = 'sawtooth';
+          d3.frequency.value = 132.4;
+
+          const g3 = this.ctx.createGain();
+          g3.gain.value = 0.20;
+
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 210;
+          lp.Q.value = 2.4;
+
+          const droneGain = this.ctx.createGain();
+          droneGain.gain.value = 0.22;
+
+          d1.connect(lp);
+          d2.connect(lp);
+          d3.connect(g3);
+          g3.connect(lp);
+          lp.connect(droneGain);
+          droneGain.connect(master);
+
+          d1.start();
+          d2.start();
+          d3.start();
+
+          this.master = master;
+          this.comp = comp;
+        },
+        safariKick() {
+          if (!this.ctx) return;
+          try {
+            const b = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+            const s = this.ctx.createBufferSource();
+            s.buffer = b;
+            s.connect(this.ctx.destination);
+            s.start(0);
+          } catch (_) {}
+        },
+        applyGain() {
+          if (!this.ctx || !this.master) return;
+          const now = this.ctx.currentTime;
+          this.master.gain.cancelScheduledValues(now);
+          this.master.gain.setTargetAtTime(this.enabled ? 0.52 : 0.0, now, 0.08);
+        },
+        unlock() {
+          if (!this.enabled) return;
+          if ('audioSession' in navigator) {
+            try { navigator.audioSession.type = 'playback'; } catch (_) {}
+          }
+          if (!this.ctx) this.init();
+          if (!this.ctx) return;
+          this.safariKick();
+          if (this.ctx.state !== 'running') {
+            this.ctx.resume().then(() => { if (this.enabled) this.applyGain(); }).catch(() => {});
+          }
+          this.applyGain();
+        },
+        toggle() {
+          if ('audioSession' in navigator) {
+            try { navigator.audioSession.type = 'playback'; } catch (_) {}
+          }
+          if (!this.ctx) this.init();
+          if (!this.ctx) return;
+          if (this.enabled && this.ctx.state !== 'running') {
+            this.safariKick();
+            this.ctx.resume().then(() => this.applyGain()).catch(() => {});
+            this.applyGain();
+            return;
+          }
+          this.enabled = !this.enabled;
+          if (this.enabled) {
+            this.safariKick();
+            if (this.ctx.state !== 'running') this.ctx.resume().then(() => this.applyGain()).catch(() => {});
+          }
+          this.applyGain();
+          audioLabel.textContent = this.enabled ? 'BE' : 'KI';
+          audioBtn.setAttribute('aria-pressed', String(this.enabled));
+        },
+        makeNoiseBuffer(dur) {
+          const len = Math.floor(this.ctx.sampleRate * dur);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+          return buf;
+        },
+        // Deep seismic bass slam + metallic shudder (synced to screen tremor)
+        playSeismicImpact() {
+          if (!this.enabled || !this.isRunning()) return;
+          const now = this.ctx.currentTime;
+
+          // Sub-bass boom drop
+          const sub = this.ctx.createOscillator();
+          const sg = this.ctx.createGain();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(105, now);
+          sub.frequency.exponentialRampToValueAtTime(26, now + 0.55);
+          sg.gain.setValueAtTime(0.65, now);
+          sg.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          sub.connect(sg);
+          sg.connect(this.master);
+          sub.start(now);
+          sub.stop(now + 0.68);
+
+          // Metallic resonant scrape burst
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.makeNoiseBuffer(0.36);
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(520, now);
+          bp.frequency.exponentialRampToValueAtTime(140, now + 0.36);
+          bp.Q.value = 3.5;
+          const ng = this.ctx.createGain();
+          ng.gain.setValueAtTime(0.38, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+          src.connect(bp);
+          bp.connect(ng);
+          ng.connect(this.master);
+          src.start(now);
+        },
+        // 5 distinct brutal-creepy procedural horror one-shots
+        playRandomHorror(lastIdx) {
+          if (!this.enabled || !this.isRunning()) return lastIdx;
+          let pick = Math.floor(Math.random() * 5);
+          if (pick === lastIdx) pick = (pick + 1) % 5;
+          const now = this.ctx.currentTime;
+
+          if (pick === 0) {
+            // A. Distant Rusted Steel Subway Screech + Dissonant Tritone Wail
+            const dur = 1.65;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.makeNoiseBuffer(dur);
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(1750, now);
+            bp.frequency.exponentialRampToValueAtTime(380, now + dur);
+            bp.Q.value = 12.0;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.36, now + 0.25);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            src.connect(bp);
+            bp.connect(g);
+            g.connect(this.master);
+            src.start(now);
+
+            [622.25, 880.0].forEach((f, idx) => {
+              const o = this.ctx.createOscillator();
+              const og = this.ctx.createGain();
+              o.type = 'sine';
+              o.frequency.setValueAtTime(f, now);
+              o.frequency.linearRampToValueAtTime(f * (idx === 0 ? 0.91 : 0.96), now + dur);
+              og.gain.setValueAtTime(0.001, now);
+              og.gain.linearRampToValueAtTime(0.09, now + 0.35);
+              og.gain.exponentialRampToValueAtTime(0.001, now + dur);
+              o.connect(og);
+              og.connect(this.master);
+              o.start(now);
+              o.stop(now + dur + 0.05);
+            });
+          } else if (pick === 1) {
+            // B. Corrupted Radio Ghost Static & Chopped Whisper Sweep
+            const dur = 1.15;
+            const src = this.ctx.createBufferSource();
+            const len = Math.floor(this.ctx.sampleRate * dur);
+            const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) {
+              const gate = ((i >> 11) % 3 === 0) ? 1.0 : 0.15;
+              ch[i] = (Math.random() * 2 - 1) * gate;
+            }
+            src.buffer = buf;
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(1100, now);
+            bp.frequency.linearRampToValueAtTime(2400, now + 0.45);
+            bp.frequency.exponentialRampToValueAtTime(480, now + dur);
+            bp.Q.value = 5.5;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.38, now + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            src.connect(bp);
+            bp.connect(g);
+            g.connect(this.master);
+            src.start(now);
+          } else if (pick === 2) {
+            // C. Terrifying Reverse-Swell Horror Cluster -> Abrupt Dead Silence
+            const dur = 1.55;
+            [185.0, 196.0, 392.0, 415.3].forEach((f) => {
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(f * 0.94, now);
+              o.frequency.exponentialRampToValueAtTime(f * 1.05, now + dur);
+              const lp = this.ctx.createBiquadFilter();
+              lp.type = 'lowpass';
+              lp.frequency.setValueAtTime(260, now);
+              lp.frequency.exponentialRampToValueAtTime(2200, now + dur);
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.exponentialRampToValueAtTime(0.11, now + dur - 0.04);
+              g.gain.linearRampToValueAtTime(0.0001, now + dur);
+              o.connect(lp);
+              lp.connect(g);
+              g.connect(this.master);
+              o.start(now);
+              o.stop(now + dur + 0.02);
+            });
+          } else if (pick === 3) {
+            // D. Three Hollow Subterranean Knocks / Heavy Footsteps in the Dark
+            [0.0, 0.44, 0.92].forEach((off, idx) => {
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'triangle';
+              o.frequency.setValueAtTime(115 - idx * 8, now + off);
+              o.frequency.exponentialRampToValueAtTime(34, now + off + 0.16);
+              const amp = 0.48 - idx * 0.08;
+              g.gain.setValueAtTime(amp, now + off);
+              g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.28);
+              o.connect(g);
+              g.connect(this.master);
+              o.start(now + off);
+              o.stop(now + off + 0.30);
+            });
+          } else {
+            // E. Unsettling Glitch Signal Screech + Sudden Pitch Collapse
+            const dur = 0.52;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'square';
+            o.frequency.setValueAtTime(980, now);
+            o.frequency.setValueAtTime(310, now + 0.08);
+            o.frequency.setValueAtTime(1320, now + 0.15);
+            o.frequency.exponentialRampToValueAtTime(52, now + dur);
+            g.gain.setValueAtTime(0.18, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            o.connect(g);
+            g.connect(this.master);
+            o.start(now);
+            o.stop(now + dur + 0.03);
+            triggerGlitch();
+          }
+          return pick;
+        }
+      };
+
+      function handleAudioUnlock(e) {
+        if (!horrorAudio.enabled) return;
+        if (e && e.target && e.target.closest && e.target.closest('#audio-btn')) return;
+        horrorAudio.unlock();
+      }
+      ['touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach((ev) => {
+        window.addEventListener(ev, handleAudioUnlock, { capture: true, passive: true });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && horrorAudio.enabled && horrorAudio.ctx && horrorAudio.ctx.state !== 'running') {
+          horrorAudio.ctx.resume().then(() => horrorAudio.applyGain()).catch(() => {});
+        }
+      });
+      audioBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        horrorAudio.toggle();
+      });
+
+      // Periodic random brutal-creepy horror stings every ~4.5 - 9.5 seconds
+      let lastHorrorPick = -1;
+      (function scheduleHorrorSound() {
+        const delay = 4500 + Math.random() * 5000;
+        setTimeout(() => {
+          lastHorrorPick = horrorAudio.playRandomHorror(lastHorrorPick);
+          scheduleHorrorSound();
+        }, delay);
+      })();
+
+      // Periodic chromatic glitch + seismic tremor surge (Phase 05 tension!)
       function triggerGlitch() {
         const el = hosts[Math.floor(Math.random() * hosts.length)];
         el.classList.add('is-glitching');
-        setTimeout(() => el.classList.remove('is-glitching'), 220);
+        setTimeout(() => el.classList.remove('is-glitching'), 280);
       }
+
+      function triggerSeismicSurge() {
+        const now = performance.now();
+        surgeActiveUntil = now + 360;
+        document.body.classList.remove('is-surging');
+        void document.body.offsetWidth;
+        document.body.classList.add('is-surging');
+        horrorAudio.playSeismicImpact();
+
+        hosts.forEach((h) => {
+          h.classList.add('is-glitching');
+          setTimeout(() => h.classList.remove('is-glitching'), 280);
+        });
+
+        // Spawn twin colorful pixelated shockwave rings
+        rings.push({ r: 6, spd: 110, col: '#00ff55' });
+        rings.push({ r: 2, spd: 82, col: Math.random() < 0.5 ? '#00ffe5' : '#ff004c' });
+        if (rings.length > 6) rings.splice(0, rings.length - 6);
+
+        setTimeout(() => {
+          document.body.classList.remove('is-surging');
+        }, 360);
+      }
+
+      // First surge shortly after boot, then irregular tense tremors every ~3.2-5.5s
+      setTimeout(triggerSeismicSurge, 2100);
+      (function scheduleNextSurge() {
+        const delay = 3200 + Math.random() * 2600;
+        setTimeout(() => {
+          triggerSeismicSurge();
+          scheduleNextSurge();
+        }, delay);
+      })();
+
       setInterval(() => {
-        if (Math.random() < 0.7) triggerGlitch();
-      }, 3100);
+        if (Math.random() < 0.75) triggerGlitch();
+      }, 2200);
 
       // Flickering redacted blocks on 3rd line
       const redChars = '█▓▒█';
@@ -689,15 +1195,15 @@
         const s = b.join('');
         t3.textContent = s;
         t3.setAttribute('data-text', s);
-      }, 320);
+      }, 260);
 
-      // Rotating eerie waiting whispers
+      // Rotating high-tension pre-launch whispers
       const messages = [
+        'Már majdnem itt van. Érzed a rezgést?',
         'Maradj itt. A jel hamarosan megérkezik.',
-        'A sötétben már mozdult valami.',
-        'Valami már elindult a mélyben.',
-        'Ne zárd be az ablakot. Hamarosan kezdünk.',
-        'A két szint között már hallani a zúgást.'
+        'Az utolsó fázis előtt állunk. Ne mozdulj.',
+        'A falak már remegnek. Már csak egy lépés.',
+        'Valami hatalmas készül a mélyben.'
       ];
       let mIdx = 0;
       const whisperText = document.getElementById('whisper-text');
@@ -705,30 +1211,30 @@
 
       function nextMessage() {
         mIdx = (mIdx + 1) % messages.length;
-        scrambleElement(whisperText, messages[mIdx], 580);
+        scrambleElement(whisperText, messages[mIdx], 560);
       }
-      let mTimer = setInterval(nextMessage, 6000);
+      let mTimer = setInterval(nextMessage, 5400);
       whisperBtn.addEventListener('click', () => {
         clearInterval(mTimer);
         nextMessage();
-        triggerGlitch();
-        mTimer = setInterval(nextMessage, 6000);
+        triggerSeismicSurge();
+        mTimer = setInterval(nextMessage, 5400);
       });
 
       document.getElementById('title-card').addEventListener('click', () => {
-        triggerGlitch();
+        triggerSeismicSurge();
         scrambleElement(t1, 'NEMSOKÁRA', 460);
         scrambleElement(t2, 'INDULUNK', 520);
       });
 
-      // Rotating subtle bottom status
+      // Rotating high-tension bottom status
       const bottomStatus = document.getElementById('bottom-status');
-      const states = ['KÉSZENLÉT', 'VÁRAKOZÁS...', 'JEL KERESÉS', 'HAMAROSAN'];
+      const states = ['FESZÜLTSÉG NŐ', '83% · KÖZELEG', 'TÚLTERHELÉS', 'MÁR CSAK EGY LÉPÉS'];
       let sIdx = 0;
       setInterval(() => {
         sIdx = (sIdx + 1) % states.length;
         scrambleElement(bottomStatus, states[sIdx], 400);
-      }, 8000);
+      }, 6200);
 
       // Custom pixel reticle cursor
       const cursor = document.getElementById('pixel-cursor');
