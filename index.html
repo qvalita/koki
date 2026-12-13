@@ -749,7 +749,620 @@
     <div class="reticle-box"></div>
   </div>
 
-  <!-- __DEV_HUD_SLOT__ -->
+  
+  <style>
+    /* =========================================================================
+       00:00:00 -> 15-SECOND SIGNAL TAKEOVER & CRT SHUTOFF TRANSITION
+    ========================================================================= */
+    #zero-shatter {
+      position: fixed;
+      inset: 0;
+      z-index: 4500;
+      display: none;
+      pointer-events: none;
+      background: #000000;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #zero-shatter.active { display: flex; }
+    #shatter-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    #shatter-hud {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      padding: 0 6vw;
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+    }
+    #shatter-title {
+      font-size: clamp(20px, 5vw, 62px);
+      letter-spacing: 0.14em;
+      color: #ffffff;
+      text-shadow: 4px 4px 0 #000000;
+    }
+    #shatter-sub {
+      font-family: 'VT323', 'Courier New', monospace;
+      font-size: clamp(18px, 2.6vw, 30px);
+      letter-spacing: 0.18em;
+      color: #ffffff;
+      background: #000000;
+      border: 2px solid #ffffff;
+      padding: 4px 16px;
+      display: none;
+    }
+    #shatter-sub.visible { display: inline-block; }
+    #shatter-bar-wrap {
+      width: min(380px, 76vw);
+      height: 16px;
+      border: 2px solid #ffffff;
+      background: #000000;
+      padding: 2px;
+      display: none;
+    }
+    #shatter-bar-wrap.visible { display: block; }
+    #shatter-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+    }
+    #shatter-crt-line {
+      position: absolute;
+      z-index: 4;
+      width: 100vw;
+      height: 4px;
+      background: #ffffff;
+      box-shadow: 0 0 32px #ffffff, 0 0 8px #ffffff;
+      opacity: 0;
+      transform: scaleX(1) scaleY(1);
+    }
+    #zero-shatter.crt-collapse #shatter-crt-line {
+      animation: crtShutoff 1.15s steps(10) forwards;
+    }
+    @keyframes crtShutoff {
+      0%   { opacity: 1; transform: scaleX(1) scaleY(28); }
+      25%  { opacity: 1; transform: scaleX(1) scaleY(1.4); }
+      55%  { opacity: 1; transform: scaleX(0.03) scaleY(1.4); }
+      82%  { opacity: 1; transform: scaleX(0.012) scaleY(1.6); }
+      100% { opacity: 0; transform: scaleX(0) scaleY(0); }
+    }
+
+    /* =========================================================================
+       INTEGRATED 1-BIT PIXEL SHORT FILM (PRODUCTION — PURE CINEMA)
+    ========================================================================= */
+    #film-root {
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      background: #000000;
+      color: #ffffff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: 'VT323', 'Courier New', monospace;
+      cursor: auto !important;
+    }
+    #film-root.active { display: flex; }
+    #film-root * { cursor: auto !important; }
+    #film-root button { cursor: pointer !important; }
+
+    #film-rotate-hint {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 14px;
+      margin-bottom: 14px;
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      background: #000000;
+      font-size: 15px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .film-phone-icon {
+      width: 14px;
+      height: 22px;
+      border: 2px solid #ffffff;
+      display: inline-block;
+      position: relative;
+      animation: filmRotatePhone 2.2s steps(4) infinite;
+    }
+    .film-phone-icon::after {
+      content: '';
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      width: 4px;
+      height: 2px;
+      transform: translateX(-50%);
+      background: #ffffff;
+    }
+    @keyframes filmRotatePhone {
+      0%, 25% { transform: rotate(0deg); }
+      55%, 85% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    #film-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000000;
+      overflow: hidden;
+      will-change: transform;
+    }
+    #film-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      z-index: 1;
+    }
+    .film-scanlines {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.22) 0px,
+        rgba(0, 0, 0, 0.22) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+    .film-lb-top, .film-lb-bot {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: clamp(16px, 4.5vh, 44px);
+      background: #000000;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .film-lb-top { top: 0; border-bottom: 1px solid rgba(255,255,255,0.16); }
+    .film-lb-bot { bottom: 0; border-top: 1px solid rgba(255,255,255,0.16); }
+
+    #film-flash-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .film-center-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 5%;
+      gap: 10px;
+    }
+    #film-big-title {
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      font-size: clamp(14px, 4.2vw, 54px);
+      line-height: 1.35;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #ffffff;
+      background: #000000;
+      padding: clamp(6px, 1.4vw, 12px) clamp(12px, 2.2vw, 22px);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 3px #000000, 5px 5px 0 2px #ffffff;
+      display: none;
+      max-width: 92%;
+    }
+    #film-big-title.visible { display: inline-block; }
+    #film-big-title.bare {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      text-shadow: 5px 5px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+    }
+    #film-big-title.inverted {
+      background: #ffffff;
+      color: #000000;
+      border-color: #000000;
+      box-shadow: 0 0 0 4px #ffffff;
+    }
+    #film-big-title.mind-glitch {
+      font-size: clamp(18px, 6.8vw, 92px);
+      padding: clamp(8px, 1.6vw, 14px) clamp(14px, 2.8vw, 28px);
+      border-width: 3px;
+      letter-spacing: 0.15em;
+    }
+    #film-sub-tag {
+      font-family: 'VT323', monospace;
+      font-size: clamp(13px, 2.1vw, 26px);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      background: #000000;
+      border: 1.5px solid #ffffff;
+      padding: 3px 12px;
+      display: none;
+    }
+    #film-sub-tag.visible { display: inline-block; }
+    #film-sub-tag.redacted-glitch {
+      border: 2px solid #ffffff;
+      box-shadow: 3px 3px 0 #000000, 3px 3px 0 1px #ffffff;
+      animation: filmRedactJitter 0.18s steps(3) infinite;
+    }
+    .film-redact-bar {
+      display: inline-block;
+      background: #ffffff;
+      color: #000000;
+      padding: 0 4px;
+      letter-spacing: 0.08em;
+      font-weight: 700;
+      animation: filmRedactPulse 0.28s steps(2) infinite;
+    }
+    @keyframes filmRedactJitter {
+      0%   { transform: translate(0, 0); }
+      33%  { transform: translate(-2px, 1px); }
+      66%  { transform: translate(2px, -1px); }
+      100% { transform: translate(0, 0); }
+    }
+    @keyframes filmRedactPulse {
+      0%   { background: #ffffff; color: #000000; }
+      50%  { background: #000000; color: #ffffff; }
+      100% { background: #ffffff; color: #000000; }
+    }
+
+    #film-hold-meter {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: #000000;
+      border: 2px solid #ffffff;
+      padding: 8px 16px;
+      box-shadow: 4px 4px 0 #000000, 4px 4px 0 1px #ffffff;
+      margin-top: 8px;
+    }
+    #film-hold-meter.visible { display: flex; }
+    #film-hold-meter-label {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(10px, 1.4vw, 14px);
+      letter-spacing: 0.14em;
+    }
+    .film-hold-track {
+      width: min(280px, 68vw);
+      height: 14px;
+      border: 2px solid #ffffff;
+      padding: 2px;
+      background: #000000;
+    }
+    #film-hold-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+    }
+
+    .film-subtitle-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: clamp(46px, 8vh, 84px);
+      z-index: 5007;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 14px;
+    }
+    #film-subtitle-box {
+      font-family: 'VT323', monospace;
+      font-size: clamp(17px, 2.4vw, 28px);
+      letter-spacing: 0.08em;
+      line-height: 1.25;
+      text-transform: uppercase;
+      text-align: center;
+      background: rgba(0, 0, 0, 0.94);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      padding: 7px 18px;
+      max-width: min(780px, 92vw);
+      box-shadow: 4px 4px 0 #000000, 4px 4px 0 1px #ffffff;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.16s steps(2), transform 0.16s steps(2);
+    }
+    #film-subtitle-box.visible { opacity: 1; transform: translateY(0); }
+
+    #film-skip-btn {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 5015;
+      font-family: 'VT323', monospace;
+      font-size: 17px;
+      letter-spacing: 0.14em;
+      background: rgba(0, 0, 0, 0.85);
+      color: rgba(255, 255, 255, 0.82);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      padding: 3px 10px;
+      display: none;
+    }
+    #film-skip-btn.visible { display: inline-block; }
+    #film-skip-btn:hover { background: #ffffff; color: #000000; }
+
+    /* 10-second Epilepsy Warning */
+    #film-epilepsy-card {
+      position: fixed;
+      inset: 0;
+      z-index: 5012;
+      background: #000000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      pointer-events: none;
+    }
+    #film-epilepsy-card.visible { display: flex; }
+    .film-epi-box {
+      width: min(640px, 90vw);
+      background: #000000;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 4px #000000, 8px 8px 0 2px #ffffff;
+      padding: clamp(20px, 3.5vw, 36px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 16px;
+    }
+    .film-epi-badge {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(11px, 1.6vw, 15px);
+      letter-spacing: 0.16em;
+      background: #ffffff;
+      color: #000000;
+      padding: 6px 14px;
+    }
+    .film-epi-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(14px, 2.3vw, 22px);
+      line-height: 1.5;
+      letter-spacing: 0.12em;
+    }
+    .film-epi-text {
+      font-family: 'VT323', monospace;
+      font-size: clamp(18px, 2.2vw, 24px);
+      line-height: 1.38;
+      letter-spacing: 0.05em;
+      opacity: 0.92;
+    }
+    .film-epi-bar {
+      width: min(360px, 78%);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    #film-epilepsy-count {
+      font-size: clamp(15px, 1.7vw, 19px);
+      letter-spacing: 0.18em;
+      opacity: 0.8;
+    }
+    .film-epi-track {
+      width: 100%;
+      height: 10px;
+      border: 2px solid #ffffff;
+      padding: 2px;
+    }
+    #film-epilepsy-fill {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+    }
+
+    .film-gate {
+      position: fixed;
+      inset: 0;
+      z-index: 5020;
+      background: rgba(0, 0, 0, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+    .film-gate.visible { display: flex; }
+    .film-gate-kicker {
+      font-size: clamp(15px, 2vw, 21px);
+      letter-spacing: 0.22em;
+      border: 1.5px solid #ffffff;
+      padding: 3px 12px;
+    }
+    .film-gate-title {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(18px, 4vw, 42px);
+      line-height: 1.45;
+      letter-spacing: 0.14em;
+    }
+    .film-gate-desc {
+      font-size: clamp(16px, 2vw, 22px);
+      letter-spacing: 0.08em;
+      max-width: 540px;
+      opacity: 0.86;
+      line-height: 1.35;
+    }
+    .film-gate-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .film-pixel-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(11px, 1.5vw, 15px);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      background: #ffffff;
+      color: #000000;
+      border: 2px solid #ffffff;
+      padding: 14px 22px;
+      box-shadow: 0 0 0 3px #000000, 6px 6px 0 2px #ffffff;
+    }
+    .film-pixel-btn:hover { background: #000000; color: #ffffff; }
+    .film-pixel-btn.ghost {
+      background: #000000;
+      color: #ffffff;
+      box-shadow: 4px 4px 0 #ffffff;
+    }
+    .film-pixel-btn.ghost:hover { background: #ffffff; color: #000000; }
+
+    /* Final white flash right before navigating to indexpro.html */
+    #handoff-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 6000;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s steps(2);
+    }
+    #handoff-flash.on { opacity: 1; }
+
+    @media (orientation: portrait) {
+      #film-rotate-hint { display: inline-flex; }
+      #film-stage {
+        position: relative;
+        inset: auto;
+        width: 100vw;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        border-top: 2px solid rgba(255,255,255,0.55);
+        border-bottom: 2px solid rgba(255,255,255,0.55);
+        flex-shrink: 0;
+      }
+      .film-lb-top, .film-lb-bot { display: none; }
+      .film-subtitle-wrap {
+        position: static;
+        margin-top: 16px;
+        margin-bottom: 24px;
+        min-height: 68px;
+      }
+      #film-subtitle-box { font-size: 17px; padding: 6px 12px; }
+      #film-big-title.mind-glitch { font-size: clamp(16px, 6.2vw, 34px); }
+    }
+  </style>
+
+  <!-- 15-Second 00:00:00 Signal Takeover & CRT Shutoff Transition -->
+  <div id="zero-shatter" aria-hidden="true">
+    <canvas id="shatter-canvas"></canvas>
+    <div id="shatter-hud">
+      <div id="shatter-title"></div>
+      <div id="shatter-sub"></div>
+      <div id="shatter-bar-wrap"><div id="shatter-bar-fill"></div></div>
+    </div>
+    <div id="shatter-crt-line"></div>
+  </div>
+
+  <!-- Embedded 1-bit Short Film -->
+  <section id="film-root" aria-label="KÖKI 1-bit előtörténet">
+    <div id="film-rotate-hint" aria-hidden="true">
+      <span class="film-phone-icon"></span>
+      <span>FORDÍTSD FEKTETETTBE A TELJES KÉPERNYŐHÖZ</span>
+    </div>
+
+    <div id="film-stage">
+      <canvas id="film-canvas"></canvas>
+      <div class="film-scanlines" aria-hidden="true"></div>
+      <div class="film-lb-top" aria-hidden="true"></div>
+      <div class="film-lb-bot" aria-hidden="true"></div>
+      <div id="film-flash-layer" aria-hidden="true"></div>
+
+      <div class="film-center-overlay" aria-hidden="true">
+        <div id="film-big-title"></div>
+        <div id="film-sub-tag"></div>
+        <div id="film-hold-meter">
+          <div id="film-hold-meter-label">GYORSÍTÁS // TARTSD NYOMVA</div>
+          <div class="film-hold-track"><div id="film-hold-meter-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="film-subtitle-wrap" aria-hidden="true">
+      <div id="film-subtitle-box"></div>
+    </div>
+
+    <button type="button" id="film-skip-btn">ÁTUGRÁS &gt;&gt;</button>
+
+    <!-- 10-second Epilepsy Warning -->
+    <div id="film-epilepsy-card" role="alert" aria-live="polite">
+      <div class="film-epi-box">
+        <div class="film-epi-badge">⚠ FIGYELMEZTETÉS</div>
+        <div class="film-epi-title">EPILEPSZIA ÉS FÉNYÉRZÉKENYSÉG</div>
+        <p class="film-epi-text">
+          Ez a kisfilm erős villogó fényhatásokat, gyors stroboszkóp-villanásokat és hirtelen vizuális torzulásokat tartalmaz, amelyek fényérzékeny epilepsziával élő nézőknél rohamot válthatnak ki.
+        </p>
+        <p class="film-epi-text" style="opacity:0.78;">
+          Kérjük, csak saját felelősségre tekintsd meg.
+        </p>
+        <div class="film-epi-bar">
+          <div id="film-epilepsy-count">A FILM INDUL: 10 MP</div>
+          <div class="film-epi-track"><div id="film-epilepsy-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio-unlock Start Gate (shown if visitor opens after 17:00 without prior tap) -->
+    <div class="film-gate" id="film-audio-gate">
+      <div class="film-gate-kicker">17:00:00 // ADÁS BEFOGVA</div>
+      <div class="film-gate-title">A VÉGTELEN<br />MOZGÓLÉPCSŐ</div>
+      <p class="film-gate-desc">Koppints az indításhoz teljes hanggal.</p>
+      <div class="film-gate-actions">
+        <button type="button" class="film-pixel-btn" id="film-unlock-start">▶ ADÁS FOGADÁSA</button>
+        <button type="button" class="film-pixel-btn ghost" id="film-direct-game-btn" style="display:none;">☀ TOVÁBB A LÉPCSŐRE</button>
+      </div>
+    </div>
+
+    <!-- End Handoff Gate -> Interactive Escalator (indexpro.html) -->
+    <div class="film-gate" id="film-end-gate">
+      <div class="film-gate-kicker">KÖKI // MOZGÓLÉPCSŐ</div>
+      <div class="film-gate-title">A TÁVIRÁNYÍTÓ<br />A KEZEDBEN VAN.</div>
+      <p class="film-gate-desc">
+        Fent a sötétben még mindig vár valaki.
+      </p>
+      <div class="film-gate-actions">
+        <button type="button" class="film-pixel-btn" id="film-flashlight-btn">☀ ZSEBLÁMPA BEKAPCSOLÁSA</button>
+        <button type="button" class="film-pixel-btn ghost" id="film-replay-btn">↺ ÚJRANÉZÉS</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="handoff-flash" aria-hidden="true"></div>
+
 
   <script>
     (() => {
@@ -1694,6 +2307,7 @@
       }
 
       function triggerSeismicSurge() {
+        if (window.__filmActive) return;
         const now = performance.now();
         surgeActiveUntil = now + 340 + currentOverload * 240;
         document.body.classList.add('is-surging');
@@ -1728,9 +2342,9 @@
       (function scheduleHorrorSound() {
         const delay = Math.max(1200, (3400 - currentOverload * 2100)) + Math.random() * (2800 * (1 - currentOverload * 0.55));
         setTimeout(() => {
-          horrorAudio.playRandomHorror();
+          if (!window.__filmActive) horrorAudio.playRandomHorror();
           if (currentOverload > 0.62 && Math.random() < 0.28) {
-            setTimeout(() => horrorAudio.playRandomHorror(), 550 + Math.random() * 500);
+            setTimeout(() => { if (!window.__filmActive) horrorAudio.playRandomHorror(); }, 550 + Math.random() * 500);
           }
           scheduleHorrorSound();
         }, delay);
@@ -1804,7 +2418,12 @@
           clock.devOverrideMs = Math.max(0, clock.devOverrideMs - dt * 1000);
         }
 
+        if (window.__filmActive) return;
         const remMs = getRemainingMs();
+        if (remMs <= 0 && typeof window.__onCountdownZero === 'function') {
+          window.__onCountdownZero();
+          return;
+        }
         const ov = computeOverload(remMs);
         currentOverload = ov;
 
@@ -2002,7 +2621,13 @@
 
       requestAnimationFrame(renderLoop);
 
-      // Expose clean hook for Dev build only
+      horrorAudio.setSuppressed = function(sup) {
+        if (!this.ctx || !this.master) return;
+        const now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setTargetAtTime(sup ? 0.0 : (this.enabled ? 0.52 : 0.0), now, 0.05);
+      };
+      // Internal hooks for integrated premiere film transition
       window.__kokiClock = clock;
       window.__kokiSyncLabel = updateSyncLabel;
       window.__kokiFormat = formatCountdown;
@@ -2010,6 +2635,1977 @@
       window.__kokiAudio = horrorAudio;
     })();
   </script>
-  <!-- __DEV_SCRIPT_SLOT__ -->
+  
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         A. EMBEDDED 1-BIT SHORT FILM ENGINE (10s Warning + 12-Act POV Film)
+      ===================================================================== */
+      
+
+      /* =====================================================================
+         1. 12-ACT PROTAGONIST POV SCREENPLAY (180 SECONDS = 03:00)
+            Hero gets stranded at empty KÖKI -> enters Security Room ->
+            sees the Figure on CAM-03 -> steps onto escalator & freezes ->
+            no top, no bottom -> finds remote in pocket -> toggles UP/DOWN ->
+            holds ACCELERATE -> splitting headache -> MIND-GLITCH text storm ->
+            wakes on endless stairs -> hands control to live game!
+      ===================================================================== */
+      const WARN_DUR = 10.0;
+      const STORY_DURATION = 180.0;
+      const DURATION = WARN_DUR + STORY_DURATION; // 190.0s (00:10 warning + 03:00 film)
+
+      const ACTS = [
+        { id: 0,  t0: 0,   t1: 15,  roman: 'I',    name: 'AZ UTOLSÓ METRÓ',      cam: 'POV // M3 PERON',       bpm: 0   },
+        { id: 1,  t0: 15,  t1: 30,  roman: 'II',   name: 'CSAPDÁBAN',            cam: 'POV // LEZÁRT KIJÁRAT', bpm: 92  },
+        { id: 2,  t0: 30,  t1: 46,  roman: 'III',  name: 'BIZTONSÁGI SZOBA',     cam: 'POV // SECURITY',       bpm: 104 },
+        { id: 3,  t0: 46,  t1: 64,  roman: 'IV',   name: 'A KAMERÁK',            cam: 'CCTV // CAM 01-04',     bpm: 118 },
+        { id: 4,  t0: 64,  t1: 78,  roman: 'V',    name: 'RÁLÉPEK A LÉPCSŐRE',   cam: 'POV // MOZGÓLÉPCSŐ',    bpm: 126 },
+        { id: 5,  t0: 78,  t1: 94,  roman: 'VI',   name: 'SE VÉGE, SE ALJA',     cam: 'POV // VÉGTELEN SZINT', bpm: 132 },
+        { id: 6,  t0: 94,  t1: 110, roman: 'VII',  name: 'A TÁVIRÁNYÍTÓ',        cam: 'TÁRGY // ISMERETLEN',   bpm: 112 },
+        { id: 7,  t0: 110, t1: 126, roman: 'VIII', name: 'FEL ÉS LE',            cam: 'VEZÉRLŐ // IRÁNYVÁLTÁS',bpm: 128 },
+        { id: 8,  t0: 126, t1: 143, roman: 'IX',   name: 'TÚLTERHELÉS',          cam: 'OVERDRIVE // PULZUS',   bpm: 144 },
+        { id: 9,  t0: 143, t1: 160, roman: 'X',    name: 'AGY-GLITCH',           cam: 'HIBA // TUDATZAVAR',    bpm: 156 },
+        { id: 10, t0: 160, t1: 172, roman: 'XI',   name: 'MÉG MINDIG FENT ÁLL',  cam: 'FÉNYCSÓVA // FELSŐ',    bpm: 0   },
+        { id: 11, t0: 172, t1: 180, roman: 'XII',  name: 'TE JÖSSZ',             cam: 'KÖKI // M3',            bpm: 0   }
+      ];
+
+      // Protagonist first-person story subtitles
+      const SUBTITLES = [
+        [1.2,   6.8,   '23:58. LESZÁLLTAM AZ UTOLSÓ METRÓRÓL KÖKI-N.'],
+        [7.8,   14.2,  'A SZERELVÉNY ELHÚZOTT MÖGÖTTEM... ÉS TELJESEN ÜRES VOLT AZ ÁLLOMÁS.'],
+
+        [16.2,  22.2,  'ELINDULTAM KIFELÉ, DE MINDEN RÁCS LE VOLT HÚZVA.'],
+        [23.2,  29.2,  'SEMMI HANG. SEMMI ŐR. BENT RAGADTAM A KÖKI-BEN.'],
+
+        [31.2,  37.6,  'A FOLYOSÓ VÉGÉN NYITVA MARADT A BIZTONSÁGI SZOBA AJTAJA.'],
+        [38.8,  45.0,  'KÍVÁNCSISÁGBÓL BELÉPTEM. A MONITOROK MÉG ZÚGTAK.'],
+
+        [47.2,  53.2,  'VÉGIGNÉZTEM A KAMERÁKAT. PERON ÜRES. ALULJÁRÓ ÜRES.'],
+        [54.2,  59.0,  'AZTÁN A HÁRMAS KAMERÁN... VALAKI ÁLLT A MOZGÓLÉPCSŐ VÉGÉN.'],
+        [59.6,  63.6,  'MOZDULATLANUL BÁMULT LEFELÉ.'],
+
+        [65.2,  70.8,  'KIMENTEM A SZOBÁBÓL ÉS ODASÉTÁLTAM A MOZGÓLÉPCSŐHÖZ.'],
+        [71.6,  77.4,  'RÁLÉPTEM AZ ELSŐ FOKRA... ÉS ABBAN A PILLANATBAN LEFAGYTAM.'],
+
+        [79.2,  85.4,  'FELNÉZTEM: A TETEJE ELTŰNT A SÖTÉTBEN.'],
+        [86.4,  93.2,  'HÁTRAFORDULTAM — MÁR ALJA SEM VOLT. CSAK MENT TOVÁBB A SEMMIBE.'],
+
+        [95.2,  101.6, 'IDEGESEN A ZSEBEMBE NYÚLTAM. VALAMI HIDEG FÉMET ÉREZTEM.'],
+        [102.6, 109.2, 'EGY TÁVIRÁNYÍTÓ. FEL... LE... ÉS EGY GYORSÍTÁS GOMB.'],
+
+        [111.2, 117.5, 'MEGNYOMTAM A LE GOMBOT. A LÉPCSŐ CSÍKOROGVA LEÁLLT ÉS MEGFORDULT.'],
+        [118.6, 125.2, 'FEL. LE. AKÁRMERRE KAPCSOLTAM, NEM VOLT KIÚT.'],
+
+        [127.2, 133.5, 'EKKOR NYOMVA TARTOTTAM A GYORSÍTÁST. A LÉPCSŐ ŐRÜLT TEMPÓBA KAPCSOLT.'],
+        [134.5, 142.2, 'A HALÁNTÉKOM LÜKTETNI KEZDETT... BRUTÁLIS FEJFÁJÁS HASÍTOTT BELÉM!'],
+
+        [161.2, 166.2, 'ZIHÁLVA TÉRTEM MAGAMHOZ. A FEJEM MÉG ZÚGOTT A SZAVAKTÓL.'],
+        [166.8, 171.6, 'A SÖTÉT VÉGÉN AZ ALAK MÉG MINDIG OTT ÁLLT...'],
+
+        [172.6, 179.4, 'A TÁVIRÁNYÍTÓ ÉS A FÉNY A KEZEDBEN VAN. TALÁLD MEG, KI AZ.']
+      ];
+
+      // Only the Act X rapid MIND-GLITCH text storm (matching the real game!) + final title handoff
+      const TITLES = [
+        // ACT X (143..160s): Rapid-fire MIND-GLITCH text flashes (exact live-game vibe!)
+        [143.0, 143.9, 'VÁRJ',                   '',                         'mind'],
+        [144.2, 145.1, 'LASSÍTS',                '',                         'mind-inv'],
+        [145.4, 146.4, 'VIGYÁZZ',                '',                         'mind'],
+        [146.7, 147.6, 'NE GYORSÍTS',            '',                         'mind-inv'],
+        [147.9, 148.8, 'MEGHALLOTT',             '',                         'mind'],
+        [149.1, 150.1, 'MÖGÖTTED VAN',           '',                         'mind-inv'],
+        [150.4, 151.3, 'NE NÉZZ FEL',            '',                         'mind'],
+        [151.6, 152.5, 'ÁLLJ MEG',               '',                         'mind-inv'],
+        [152.8, 153.7, 'TÚL KÖZEL',              '',                         'mind'],
+        [154.0, 154.8, 'ENGEDD EL',              '',                         'mind-inv'],
+        [155.1, 156.2, 'MÁR KÉSŐ',               '',                         'mind'],
+        [156.5, 157.8, 'NE BÍZZ A LÉPCSŐBEN',    '',                         'mind-inv'],
+        [158.1, 159.4, '██████',                 '',                         'mind'],
+
+        // ACT XII Handoff
+        [172.6, 179.5, 'KÖKI MOZGÓLÉPCSŐ',       '__REDACTED__ // HAMAROSAN', 'box']
+      ];
+
+      /* =====================================================================
+         2. HIGH-DENSITY 1-BIT BAYER DITHERING ENGINE (~3x sharper pixels!)
+      ===================================================================== */
+      const stageEl = document.getElementById('film-stage');
+      const canvas = document.getElementById('film-canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const flashLayer = document.getElementById('film-flash-layer');
+      const subtitleBox = document.getElementById('film-subtitle-box');
+      const bigTitle = document.getElementById('film-big-title');
+      const subTag = document.getElementById('film-sub-tag');
+      const holdMeter = document.getElementById('film-hold-meter');
+      const holdMeterFill = document.getElementById('film-hold-meter-fill');
+      const holdMeterLabel = document.getElementById('film-hold-meter-label');
+      const epilepsyCard = document.getElementById('film-epilepsy-card');
+      const epilepsyCount = document.getElementById('film-epilepsy-count');
+      const epilepsyFill = document.getElementById('film-epilepsy-fill');
+
+      // Centered Bayer 4x4 matrix so true darkness (< 0.031) stays pure #000000
+      const BAYER4 = [
+        [ 0.5/16,  8.5/16,  2.5/16, 10.5/16],
+        [12.5/16,  4.5/16, 14.5/16,  6.5/16],
+        [ 3.5/16, 11.5/16,  1.5/16,  9.5/16],
+        [15.5/16,  7.5/16, 13.5/16,  5.5/16]
+      ];
+
+      let gw = 448, gh = 252;
+      let luma = null;
+      let imgData = null;
+      let pix32 = null;
+
+      function resizeCanvas() {
+        // Always match #stage aspect (full viewport in landscape, centered 16:9 in portrait!)
+        const rect = stageEl.getBoundingClientRect();
+        const sw = Math.max(1, rect.width || window.innerWidth);
+        const sh = Math.max(1, rect.height || Math.round(sw * 9 / 16));
+        const aspect = Math.max(1.33, Math.min(2.2, sw / sh));
+        gh = 252;
+        gw = Math.max(336, Math.min(520, Math.round(gh * aspect)));
+        canvas.width = gw;
+        canvas.height = gh;
+        luma = new Float32Array(gw * gh);
+        imgData = ctx.createImageData(gw, gh);
+        pix32 = new Uint32Array(imgData.data.buffer);
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 120));
+
+      function hash2(x, y, s) {
+        let n = (x * 374761393 + y * 668265263 + s * 1442695041) | 0;
+        n = (n ^ (n >> 13)) * 1274126177;
+        return ((n ^ (n >> 16)) >>> 0) * 2.328306437e-10;
+      }
+
+      function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+      function setPx(x, y, val) {
+        if (x < 0 || x >= gw || y < 0 || y >= gh) return;
+        const i = y * gw + x;
+        if (val > luma[i]) luma[i] = val;
+      }
+
+      function fillRectLuma(x0, y0, w, h, val) {
+        const ax = Math.max(0, Math.round(x0));
+        const ay = Math.max(0, Math.round(y0));
+        const bx = Math.min(gw, Math.round(x0 + w));
+        const by = Math.min(gh, Math.round(y0 + h));
+        for (let y = ay; y < by; y++) {
+          const r = y * gw;
+          for (let x = ax; x < bx; x++) luma[r + x] = val;
+        }
+      }
+
+      function drawRectOutline(x, y, w, h, val, thick = 1) {
+        const x0 = Math.round(x), y0 = Math.round(y);
+        const x1 = Math.round(x + w), y1 = Math.round(y + h);
+        for (let t = 0; t < thick; t++) {
+          for (let i = x0; i <= x1; i++) { setPx(i, y0 + t, val); setPx(i, y1 - t, val); }
+          for (let j = y0; j <= y1; j++) { setPx(x0 + t, j, val); setPx(x1 - t, j, val); }
+        }
+      }
+
+      function drawLineLuma(x0, y0, x1, y1, val) {
+        x0 = Math.round(x0); y0 = Math.round(y0);
+        x1 = Math.round(x1); y1 = Math.round(y1);
+        const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+        const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+        let err = dx - dy;
+        while (true) {
+          setPx(x0, y0, val);
+          if (x0 === x1 && y0 === y1) break;
+          const e2 = err * 2;
+          if (e2 > -dy) { err -= dy; x0 += sx; }
+          if (e2 < dx) { err += dx; y0 += sy; }
+        }
+      }
+
+      // Draw crisp 1-bit pixel remote control overlay (for Acts VII, VIII, IX)
+      function drawRemoteOverlay(t, cx, cy, scale, activeBtn, holdProgress) {
+        // activeBtn: 0=none, 1=UP, 2=DOWN, 3=HOLD/ACCEL
+        const rw = Math.round(scale * 0.44);
+        const rh = Math.round(scale * 0.96);
+        const rx = Math.round(cx - rw * 0.5);
+        const ry = Math.round(cy - rh * 0.5);
+
+        // Antenna
+        const antX = rx + Math.round(rw * 0.78);
+        fillRectLuma(antX - 1, ry - Math.round(rh * 0.24), 3, Math.round(rh * 0.24), 0.75);
+        fillRectLuma(antX - 2, ry - Math.round(rh * 0.27), 5, 4, 0.96);
+
+        // Remote body (dark casing with bright pixel bezel)
+        fillRectLuma(rx, ry, rw, rh, 0.08);
+        drawRectOutline(rx, ry, rw, rh, 0.95, 2);
+        drawRectOutline(rx + 4, ry + 4, rw - 8, rh - 8, 0.32, 1);
+
+        // Top blinking signal LED
+        const ledBlink = activeBtn > 0 ? (Math.sin(t * 28) > -0.2 ? 1.0 : 0.2) : (Math.sin(t * 4) > 0.3 ? 0.9 : 0.12);
+        fillRectLuma(rx + Math.round(rw * 0.16), ry + Math.round(rh * 0.08), 6, 6, ledBlink);
+
+        // Small status LCD screen on remote
+        const scrX = rx + Math.round(rw * 0.14);
+        const scrY = ry + Math.round(rh * 0.18);
+        const scrW = Math.round(rw * 0.72);
+        const scrH = Math.round(rh * 0.15);
+        fillRectLuma(scrX, scrY, scrW, scrH, 0.18);
+        drawRectOutline(scrX, scrY, scrW, scrH, 0.85, 1);
+        // Signal bars inside LCD
+        const barCount = activeBtn === 3 ? 6 : (activeBtn > 0 ? 4 : 2);
+        for (let b = 0; b < 6; b++) {
+          const bw = Math.max(2, Math.floor((scrW - 10) / 8));
+          const bx = scrX + 4 + b * (bw + 2);
+          const bh = Math.round(((b + 1) / 6) * (scrH - 6));
+          if (b < barCount) fillRectLuma(bx, scrY + scrH - 3 - bh, bw, bh, 0.95);
+        }
+
+        // UP button (triangle arrow)
+        const btnW = Math.round(rw * 0.64);
+        const btnH = Math.round(rh * 0.15);
+        const btnX = rx + Math.round((rw - btnW) * 0.5);
+        const upY = ry + Math.round(rh * 0.39);
+        const upLit = activeBtn === 1;
+        fillRectLuma(btnX, upY, btnW, btnH, upLit ? 0.96 : 0.16);
+        drawRectOutline(btnX, upY, btnW, btnH, 0.95, 2);
+        // Up arrow glyph
+        const aCx = btnX + Math.round(btnW * 0.5);
+        for (let i = 0; i < Math.round(btnH * 0.45); i++) {
+          drawLineLuma(aCx - i, upY + 5 + i, aCx + i, upY + 5 + i, upLit ? 0.02 : 0.95);
+        }
+
+        // DOWN button (inverted triangle arrow)
+        const dnY = ry + Math.round(rh * 0.57);
+        const dnLit = activeBtn === 2;
+        fillRectLuma(btnX, dnY, btnW, btnH, dnLit ? 0.96 : 0.16);
+        drawRectOutline(btnX, dnY, btnW, btnH, 0.95, 2);
+        for (let i = 0; i < Math.round(btnH * 0.45); i++) {
+          drawLineLuma(aCx - i, dnY + btnH - 5 - i, aCx + i, dnY + btnH - 5 - i, dnLit ? 0.02 : 0.95);
+        }
+
+        // ACCELERATE / HOLD big bottom button
+        const acY = ry + Math.round(rh * 0.76);
+        const acH = Math.round(rh * 0.16);
+        const acLit = activeBtn === 3;
+        fillRectLuma(btnX, acY, btnW, acH, acLit ? (0.75 + 0.25 * Math.sin(t * 32)) : 0.20);
+        drawRectOutline(btnX, acY, btnW, acH, 0.98, 2);
+        if (holdProgress > 0) {
+          fillRectLuma(btnX + 3, acY + 3, Math.round((btnW - 6) * clamp01(holdProgress)), acH - 6, 0.98);
+        }
+      }
+
+      // Reusable standing silhouette in distant doorway
+      function evalDoorwayFigure(nx, ny, cx, cy, doorW, doorH, reveal, eyeGlow, aspect) {
+        const dxA = (nx - cx) * aspect;
+        const adxA = Math.abs(dxA);
+        const inX = adxA / doorW;
+        const inY = (ny - cy) / doorH;
+        if (inX >= 1.0 || Math.abs(inY) >= 1.0) return -1;
+
+        const edge = Math.max(inX, Math.abs(inY));
+        const doorGlow = (0.90 - edge * edge * 0.42) * reveal;
+
+        const figW = doorW * 0.44;
+        const figH = doorH * 0.88;
+        const px = dxA / figW;
+        const py = (ny - (cy + doorH * 0.14)) / figH;
+        const apx = Math.abs(px);
+
+        const hdy = (py + 0.68) * 3.1;
+        const inHead = (px * px * 1.45 + hdy * hdy) < 0.25;
+        const inNeck = apx < 0.16 && py >= -0.54 && py <= -0.40;
+        const shT = (py + 0.28) / 0.22;
+        const shoulderW = 0.56 * Math.sqrt(Math.max(0, 1 - shT * shT));
+        const inShoulders = py >= -0.44 && py <= -0.22 && apx < Math.max(0.40, shoulderW);
+        const coatW = 0.46 + (py + 0.24) * 0.11;
+        const inTorso = py > -0.24 && py <= 0.46 && apx < coatW;
+        const inArms = py > -0.32 && py <= 0.28 && apx >= 0.42 && apx <= 0.60;
+        const inLegs = py > 0.46 && py <= 0.96 && apx < 0.32 && apx > 0.06;
+
+        if (inHead || inNeck || inShoulders || inTorso || inArms || inLegs) {
+          if (Math.abs(py + 0.69) < 0.048 && Math.abs(apx - 0.14) < 0.06) return eyeGlow;
+          return 0.01;
+        }
+        return doorGlow;
+      }
+
+      /* ---------------------------------------------------------------------
+         12 HIGH-DENSITY SCENE RENDERERS (PROTAGONIST POV STORY)
+      --------------------------------------------------------------------- */
+
+      // ACT I (0..15s): Hero steps off the last M3 train — train pulls away leaving empty KÖKI platform
+      function renderAct1(t, lt, frame) {
+        const aspect = gw / gh;
+        const invW = 1 / gw, invH = 1 / gh;
+        const trainDepart = Math.max(0, lt - 3.2);
+        const trainX = -0.1 - trainDepart * trainDepart * 0.18; // accelerates left into tunnel!
+        const flick = (Math.sin(t * 19) * Math.sin(t * 5.7) > 0.78) ? 0.3 : 1.0;
+        const vpx = 0.56;
+        const vpy = 0.46;
+
+        for (let y = 0; y < gh; y++) {
+          const ny = y * invH;
+          const dy = ny - vpy;
+          const row = y * gw;
+          const absDy = Math.abs(dy);
+          const z = absDy > 0.008 ? 0.30 / absDy : 35;
+          const dist = Math.exp(-z * 0.14);
+
+          for (let x = 0; x < gw; x++) {
+            const nx = x * invW;
+            const dxA = (nx - vpx) * aspect;
+            let v = 0.015;
+
+            // Left half: departing M3 metro train pulling away!
+            const relTrain = nx - trainX;
+            if (relTrain < 0.56 && ny > 0.18 && ny < 0.74) {
+              // Train body & glowing rushing windows
+              const carX = ((relTrain * 3.8) % 1 + 1) % 1;
+              v = 0.18;
+              if (ny > 0.25 && ny < 0.52 && carX > 0.12 && carX < 0.82) {
+                // Lit metro carriage window
+                v = 0.72 * (1 - Math.abs(ny - 0.38) * 2.2);
+                if (Math.abs(carX - 0.47) < 0.04) v = 0.15; // window bar
+              }
+              if (Math.abs(relTrain - 0.55) < 0.02 && ny > 0.54 && ny < 0.64) {
+                v = 0.98; // tail lights vanishing into tunnel!
+              }
+            } else {
+              // Empty KÖKI platform perspective
+              if (absDy > 0.008) {
+                const wx = dxA * z;
+                if (dy < 0) {
+                  const beam = (z * 1.1) % 1;
+                  if (beam < 0.07) v += 0.24 * dist;
+                  const lampX = Math.abs(Math.abs(wx) - 0.48);
+                  if (lampX < 0.09 && beam > 0.25 && beam < 0.75) {
+                    v += (0.82 - lampX * 6.5) * dist * flick;
+                  }
+                } else {
+                  const tileZ = Math.abs(((z * 1.6) % 1) - 0.5);
+                  const tileX = Math.abs((((wx * 1.5) % 1) + 1) % 1 - 0.5);
+                  v += (0.14 + (tileZ < 0.035 || tileX < 0.035 ? 0.14 : 0)) * dist;
+                  if (Math.abs(wx + 0.18) < 0.045) v += 0.52 * dist; // platform safety strip
+                }
+                // Station pillars
+                if (((z * 0.52) % 1) < 0.12 && Math.abs(wx - 0.55) < 0.10 && dy > -0.44 && dy < 0.46) {
+                  v = (0.38 - Math.abs(wx - 0.55) * 2.0) * dist;
+                }
+              }
+              v += Math.exp(-Math.hypot(dxA, dy) * 5.0) * 0.22;
+            }
+            luma[row + x] = v;
+          }
+        }
+      }
+
+      // ACT II (15..30s): Walking toward the backlit locked metal security grille + padlock — TRAPPED in KÖKI!
+      function renderAct2(t, lt, frame) {
+        const aspect = gw / gh;
+        const invW = 1 / gw, invH = 1 / gh;
+        const stepBob = Math.sin(lt * 5.8) * 0.015 * (lt < 9.5 ? 1 : 0);
+        const approach = Math.min(1.0, lt / 9.5);
+        const rattle = (lt > 10.0 && lt < 12.6) ? Math.sin(t * 54) * 0.016 : 0; // shaking locked gate!
+        const vpx = 0.5 + rattle;
+        const vpy = 0.47 + stepBob;
+        const gateW = 0.28 + approach * 0.44;
+        const gateH = 0.29 + approach * 0.34;
+        const flick = (Math.sin(t * 23) * Math.sin(t * 7.1) > 0.78) ? 0.45 : 1.0;
+
+        for (let y = 0; y < gh; y++) {
+          const ny = y * invH;
+          const dy = ny - vpy;
+          const row = y * gw;
+          for (let x = 0; x < gw; x++) {
+            const nx = x * invW;
+            const dxA = (nx - vpx) * aspect;
+            const adxA = Math.abs(dxA);
+            let v = 0.02;
+
+            const inGateX = adxA < gateW;
+            const inGateY = Math.abs(dy) < gateH;
+            if (inGateX && inGateY) {
+              // Bright foggy night streetlight glow OUTSIDE the locked exit -> high-contrast backlighting!
+              const nxG = dxA / gateW; // -1..1
+              const nyG = dy / gateH;  // -1..1
+              const outerGlow = Math.max(0.28, (0.92 - Math.hypot(nxG * 0.72, (nyG + 0.12) * 0.78) * 0.52)) * flick;
+              // Faint distant exterior streetlamp beams outside the glass
+              const lamp1 = Math.exp(-Math.pow((nxG + 0.45) * 6.0, 2)) * (nyG < 0.2 ? 0.35 : 0.15);
+              const lamp2 = Math.exp(-Math.pow((nxG - 0.45) * 6.0, 2)) * (nyG < 0.2 ? 0.35 : 0.15);
+              v = Math.min(0.98, outerGlow + lamp1 + lamp2);
+
+              // Thick unmistakable steel security grille bars (silhouette against bright exterior!)
+              const gx = (nxG + 1.0) * 6.5; // 13 crisp vertical steel bars
+              const gy = (nyG + 1.0) * 4.5; // 9 crisp horizontal cross-bars
+              const fx = gx - Math.floor(gx);
+              const fy = gy - Math.floor(gy);
+              const isVertBar = fx < 0.24 || fx > 0.90;
+              const isHorizBar = fy < 0.20 || fy > 0.92;
+              const isFrame = Math.abs(nxG) > 0.93 || Math.abs(nyG) > 0.92;
+              // Heavy center steel lock post
+              const isCenterPost = Math.abs(nxG) < 0.055;
+
+              if (isFrame || isCenterPost || isVertBar || isHorizBar) {
+                v = 0.01; // stark black iron bars!
+                // Crisp metallic specular rim on one edge so every bar pops in 1-bit!
+                if ((isVertBar && fx > 0.17 && fx < 0.24) || (isHorizBar && fy > 0.13 && fy < 0.20) || (isCenterPost && Math.abs(nxG) > 0.036)) {
+                  v = 0.72 * flick;
+                }
+              }
+
+              // Diagonal security shutter reinforcement X-braces near lower third
+              if (nyG > 0.45 && nyG < 0.88) {
+                const diag = Math.abs(((nxG * 5.0 + nyG * 4.0) % 1 + 1) % 1 - 0.5);
+                if (diag < 0.09) v = 0.01;
+              }
+            } else {
+              // Concrete overpass corridor walls, ceiling neon tubes & reflective tiled floor
+              const box = Math.max(adxA / gateW, Math.abs(dy) / gateH);
+              const z = 0.95 / Math.max(0.12, box);
+              const fade = Math.exp(-z * 0.26);
+              const seam = (((z * 2.0 + lt * 0.38 * (lt < 9.5 ? 1 : 0)) % 1) < 0.08) ? 0.50 : 0.10;
+              const isCeil = dy < -gateH && adxA < gateW * 1.15;
+              const isFloor = dy > gateH && adxA < gateW * 1.25;
+              let wallL = seam;
+              if (isCeil && adxA < gateW * 0.52) wallL += 0.78 * flick;
+              if (isFloor) {
+                // Reflected backlight stripes spilling across the corridor floor!
+                const floorGlow = Math.exp(-Math.pow(dxA / (gateW * 0.95), 2)) * 0.52 * flick;
+                const floorShadowBar = (((dxA / gateW + 1.0) * 6.5) % 1) < 0.25 ? 0.25 : 1.0;
+                wallL += floorGlow * floorShadowBar;
+              }
+              v = wallL * fade;
+            }
+
+            // Illuminated "EXIT" box frame directly above the locked gate
+            if (adxA < gateW * 0.34 && ny > vpy - gateH - 0.105 && ny < vpy - gateH - 0.025) {
+              const border = (adxA > gateW * 0.30 || ny < vpy - gateH - 0.092 || ny > vpy - gateH - 0.038);
+              v = border ? 0.02 : 0.96 * flick;
+            }
+            luma[row + x] = v;
+          }
+        }
+
+        // Crisp 1-bit heavy steel padlock right on the center post (rattles visibly at 10.0..12.6s!)
+        const lockS = Math.round(Math.min(gw, gh) * (0.055 + approach * 0.055));
+        const lx = Math.round(gw * vpx - lockS * 0.5);
+        const ly = Math.round(gh * (vpy + 0.03) - lockS * 0.4);
+        // Shackle arch
+        drawRectOutline(lx + Math.round(lockS * 0.22), ly - Math.round(lockS * 0.55), Math.round(lockS * 0.56), Math.round(lockS * 0.60), 0.95, 2);
+        // Padlock body
+        fillRectLuma(lx, ly, lockS, Math.round(lockS * 0.85), 0.92);
+        drawRectOutline(lx, ly, lockS, Math.round(lockS * 0.85), 0.02, 2);
+        // Keyhole in center
+        fillRectLuma(lx + Math.round(lockS * 0.42), ly + Math.round(lockS * 0.26), Math.max(2, Math.round(lockS * 0.16)), Math.round(lockS * 0.34), 0.02);
+      }
+
+      // ACT III (30..46s): Approaching & entering the ajar SECURITY ROOM door -> glowing monitor desk!
+      function renderAct3(t, lt, frame) {
+        const aspect = gw / gh;
+        const invW = 1 / gw, invH = 1 / gh;
+        const walk = Math.min(1, lt / 8.5);
+        const bob = Math.sin(lt * 5.2) * 0.012 * (1 - walk * 0.7);
+        const vpx = 0.5;
+        const vpy = 0.48 + bob;
+
+        if (lt < 8.5) {
+          // Part A: Approaching ajar steel SECURITY door with bright CRT light spilling through crack
+          const doorW = 0.16 + walk * 0.32;
+          const doorH = 0.28 + walk * 0.36;
+          const ajar = 0.16 + Math.max(0, (walk - 0.45) * 1.4); // door swings open as hero pushes it!
+
+          for (let y = 0; y < gh; y++) {
+            const ny = y * invH;
+            const dy = ny - vpy;
+            const row = y * gw;
+            for (let x = 0; x < gw; x++) {
+              const nx = x * invW;
+              const dxA = (nx - vpx) * aspect;
+              const adxA = Math.abs(dxA);
+              let v = 0.025;
+
+              if (adxA < doorW && Math.abs(dy) < doorH) {
+                const u = (dxA + doorW) / (2 * doorW); // 0..1 across doorway
+                if (u > 1 - ajar) {
+                  // Light spilling out from security room + monitor glow silhouette inside!
+                  const crtGlow = 0.72 + 0.15 * Math.sin(t * 17);
+                  const distInside = Math.hypot(u - 0.85, dy * 1.4);
+                  v = crtGlow * Math.max(0.25, 1 - distInside * 0.9);
+                } else {
+                  // Heavy dark steel door with frame bevel & handle
+                  v = 0.12 + (u < 0.06 ? 0.38 : 0);
+                  if (Math.abs(u - (1 - ajar - 0.08)) < 0.04 && Math.abs(dy - 0.04) < 0.03) v = 0.85; // handle
+                }
+              } else {
+                // Dark hallway wall + floor light spill wedge
+                const wallTile = (((Math.floor(nx * 24) + Math.floor(ny * 16)) & 1) === 0) ? 0.06 : 0.03;
+                v = wallTile;
+                if (dy > doorH && dxA > -doorW * 0.2 && dxA < doorW * 1.6) {
+                  v += 0.42 * Math.exp(-(dy - doorH) * 5.0);
+                }
+              }
+              luma[row + x] = v;
+            }
+          }
+        } else {
+          // Part B: Inside the Security Room! Wide desk with 4 humming CRT monitors glowing in the dark
+          const p = (lt - 8.5) / 7.5; // 0..1 stepping closer to the monitor desk
+          const scale = 0.62 + p * 0.38;
+          const deskY = Math.round(gh * (0.72 + p * 0.08));
+          const monW = Math.round(gw * 0.34 * scale);
+          const monH = Math.round(gh * 0.26 * scale);
+          const gapX = Math.round(gw * 0.04 * scale);
+          const gapY = Math.round(gh * 0.04 * scale);
+          const startX = Math.round(gw * 0.5 - monW - gapX * 0.5);
+          const startY = Math.round(gh * 0.44 - monH - gapY * 0.5);
+
+          // Dim room & desk silhouette
+          for (let y = 0; y < gh; y++) {
+            const row = y * gw;
+            for (let x = 0; x < gw; x++) {
+              const rad = Math.hypot((x / gw - 0.5) * aspect, y / gh - 0.45);
+              let v = y > deskY ? 0.12 : 0.03;
+              v += Math.exp(-rad * 2.8) * 0.18;
+              luma[row + x] = v;
+            }
+          }
+          // Draw 4 glowing CRT security monitor housings on the wall
+          for (let my = 0; my < 2; my++) {
+            for (let mx = 0; mx < 2; mx++) {
+              const bx = startX + mx * (monW + gapX);
+              const by = startY + my * (monH + gapY);
+              fillRectLuma(bx - 3, by - 3, monW + 6, monH + 6, 0.24);
+              drawRectOutline(bx - 3, by - 3, monW + 6, monH + 6, 0.85, 2);
+              for (let yy = by; yy < by + monH; yy++) {
+                if (yy < 0 || yy >= gh) continue;
+                const row = yy * gw;
+                for (let xx = bx; xx < bx + monW; xx++) {
+                  if (xx < 0 || xx >= gw) continue;
+                  const scan = (yy & 1) === 0 ? 0.12 : 0;
+                  luma[row + xx] = 0.22 + scan + hash2(xx, yy, frame + mx * 3 + my) * 0.28;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // ACT IV (46..64s): Close-up on 4 Security Cameras -> spots THE FIGURE on CAM-03 -> zooms into CAM-03!
+      function renderAct4(t, lt, frame) {
+        const aspect = gw / gh;
+        const invW = 1 / gw, invH = 1 / gh;
+
+        if (lt < 11.5) {
+          // 2x2 Quad CCTV monitor view — selection box scans CAM 1 -> CAM 2 -> CAM 4 -> LOCKS ON CAM 3!
+          const hw = (gw / 2) | 0;
+          const hh = (gh / 2) | 0;
+          const focusCam = lt < 2.8 ? 0 : (lt < 5.4 ? 1 : (lt < 7.8 ? 3 : 2));
+
+          for (let y = 0; y < gh; y++) {
+            const qy = y < hh ? 0 : 1;
+            const ly = (y - qy * hh) / hh;
+            const row = y * gw;
+            for (let x = 0; x < gw; x++) {
+              const qx = x < hw ? 0 : 1;
+              const lx = (x - qx * hw) / hw;
+              const camIdx = qy * 2 + qx;
+
+              if (Math.abs(x - hw) <= 2 || Math.abs(y - hh) <= 2) {
+                luma[row + x] = 0.92;
+                continue;
+              }
+
+              let v = 0.03;
+              if (camIdx === 0) {
+                // CAM-01: Empty platform tiles & rails
+                const dy = ly - 0.42;
+                const z = 0.22 / (Math.abs(dy) + 0.05);
+                v = (dy > 0 ? 0.20 : 0.10) * Math.exp(-z * 0.18) + (Math.abs(lx - 0.3) < 0.03 ? 0.35 : 0);
+              } else if (camIdx === 1) {
+                // CAM-02: Empty underpass corridor
+                const d = Math.hypot(lx - 0.5, ly - 0.45);
+                v = Math.max(0.04, 0.38 - d * 0.65);
+              } else if (camIdx === 2) {
+                // CAM-03: ESCALATOR + THE FIGURE APPEARS AT THE TOP!!
+                const dy = ly - 0.30;
+                if (dy > 0.015) {
+                  const half = 0.08 + dy * 0.56;
+                  if (Math.abs(lx - 0.5) < half) {
+                    const z = 0.35 / (dy + 0.035);
+                    const step = ((z * 2.8 - t * 1.4) % 1 + 1) % 1;
+                    v = (step < 0.18 ? 0.72 : 0.22) * Math.exp(-z * 0.15);
+                  }
+                } else {
+                  const appear = lt > 7.4 ? Math.min(1, (lt - 7.4) * 1.8) : 0.15;
+                  const fig = evalDoorwayFigure(lx, ly, 0.5, 0.21, 0.10, 0.15, appear, lt > 8.6 ? 1.0 : 0.0, 1.0);
+                  if (fig >= 0) v = fig;
+                }
+              } else {
+                // CAM-04: Locked security shutter
+                const bar = ((Math.floor(ly * 18) & 1) === 0 || (Math.floor(lx * 22) & 1) === 0);
+                v = bar ? 0.12 : 0.32;
+              }
+
+              v += (hash2(x, y, frame) - 0.5) * 0.14;
+              luma[row + x] = v;
+            }
+          }
+
+          // Highlight active camera frame
+          const fx = (focusCam & 1) * hw;
+          const fy = (focusCam >> 1) * hh;
+          drawRectOutline(fx + 4, fy + 4, hw - 8, hh - 8, 0.98, 2);
+
+          // Target lock box around the figure on CAM-03!
+          if (lt > 8.2) {
+            const blink = Math.sin(t * 20) > -0.3 ? 1.0 : 0.2;
+            drawRectOutline(hw * 0.36, hh + hh * 0.05, hw * 0.28, hh * 0.30, blink, 2);
+          }
+        } else {
+          // Fullscreen terrifying CCTV zoom directly onto CAM-03's standing figure!
+          const zProg = (lt - 11.5) / 6.5; // 0..1 zoom in
+          const doorW = 0.09 + zProg * 0.16;
+          const doorH = 0.13 + zProg * 0.22;
+          for (let y = 0; y < gh; y++) {
+            const ny = y * invH;
+            const row = y * gw;
+            for (let x = 0; x < gw; x++) {
+              const nx = x * invW;
+              let v = 0.03;
+              const fig = evalDoorwayFigure(nx, ny, 0.5, 0.44, doorW, doorH, 0.95, 1.0, aspect);
+              if (fig >= 0) {
+                v = fig;
+              } else if (ny > 0.44 + doorH) {
+                const dy = ny - (0.44 + doorH);
+                const z = 0.3 / (dy + 0.04);
+                const step = ((z * 2.5 - t * 1.4) % 1 + 1) % 1;
+                if (Math.abs((nx - 0.5) * aspect) < doorW + dy * 0.7) {
+                  v = (step < 0.16 ? 0.55 : 0.16) * Math.exp(-z * 0.18);
+                }
+              }
+              v += (hash2(x, y, frame) - 0.5) * 0.16;
+              luma[row + x] = v;
+            }
+          }
+          // CCTV tracking reticle around the figure
+          const rw = gw * (0.20 + zProg * 0.16);
+          const rh = gh * (0.34 + zProg * 0.24);
+          drawRectOutline(gw * 0.5 - rw * 0.5, gh * 0.44 - rh * 0.5, rw, rh, 0.96, 2);
+        }
+      }
+
+      // Reusable High-Density Escalator Renderer (hoisted row math for fast 30fps at 450x252!)
+      function renderEscalatorScene(t, lt, frame, opts) {
+        const {
+          phase, zoom, lightsFactor,
+          flashlight, flashX, flashY, flashRad,
+          figReveal, eyeGlow,
+          lookDown = false,
+          endlessVoid = false,
+          headache = 0
+        } = opts;
+        const aspect = gw / gh;
+        const invW = 1 / gw, invH = 1 / gh;
+        const isPortrait = aspect < 0.9;
+        const vpx = 0.50;
+        const vpy = lookDown
+          ? 0.74
+          : ((isPortrait ? 0.28 : 0.25) + zoom * 0.13);
+        const doorW = (isPortrait ? 0.046 : 0.054) * (1 + zoom * 2.6);
+        const doorH = (isPortrait ? 0.066 : 0.078) * (1 + zoom * 2.6);
+        const portalCy = vpy - doorH * 0.46;
+        const invFlashRad = flashlight > 0 ? 1 / flashRad : 0;
+
+        for (let y = 0; y < gh; y++) {
+          const ny = y * invH;
+          const dy = lookDown ? (vpy - ny) : (ny - vpy);
+          const row = y * gw;
+
+          // Hoist row-invariant perspective math
+          let z = 0, halfTrack = 0, railOuter = 0, railInner = 0, skirtInner = 0;
+          let distFade = 0, sf = 0, seg = 0, nosing = 0, tread = 0, stepDepthScale = 0;
+          if (dy > 0.004) {
+            z = 0.42 / (dy + 0.022);
+            halfTrack = doorW * 0.92 + dy * (isPortrait ? 0.48 : 0.82);
+            railOuter = halfTrack * 1.22;
+            railInner = halfTrack * 1.04;
+            skirtInner = halfTrack * 0.96;
+            distFade = Math.exp(-z * (endlessVoid ? 0.23 : 0.14));
+            sf = (((z * 2.2 - phase) % 1) + 1) % 1;
+            seg = (((z * 1.65 - phase * 0.8) % 1) + 1) % 1;
+            nosing = sf < 0.10 ? 0.68 : 0.0;
+            tread = (sf >= 0.10 && sf < 0.64) ? 0.26 : 0.06;
+            stepDepthScale = 0.22 + 0.78 * distFade;
+          }
+
+          let cz = 0, cFade = 0, cRib = 0, cDashOn = false;
+          if (dy < 0) {
+            cz = 0.13 / Math.max(0.012, -dy);
+            cFade = Math.exp(-cz * 0.15);
+            cRib = Math.abs((((cz * 2.1 + phase * 0.15) % 1) + 1) % 1 - 0.5) < 0.045 ? 0.15 * cFade : 0;
+            const dash = (((cz * 0.9 + phase * 0.25) % 1) + 1) % 1;
+            cDashOn = (dash > 0.22 && dash < 0.78);
+          }
+
+          const nyMinusFl = ny - flashY;
+
+          for (let x = 0; x < gw; x++) {
+            const nx = x * invW;
+            const dxA = (nx - vpx) * aspect;
+            const adxA = dxA < 0 ? -dxA : dxA;
+            let v = 0;
+
+            let fl = 0;
+            if (flashlight > 0) {
+              const fdx = (nx - flashX) * aspect;
+              const fd = Math.sqrt(fdx * fdx + nyMinusFl * nyMinusFl) * invFlashRad;
+              fl = Math.exp(-(fd * fd)) * flashlight;
+            }
+
+            // 1) Distant doorway & figure (unless endlessVoid or looking down into the abyss!)
+            if (!endlessVoid && !lookDown && figReveal > 0.01) {
+              const fig = evalDoorwayFigure(nx, ny, vpx, portalCy, doorW, doorH, figReveal, eyeGlow, aspect);
+              if (fig >= 0) {
+                v = flashlight > 0 ? fig * clamp01(fl * 1.55) : fig * (0.35 + 0.65 * lightsFactor);
+                luma[row + x] = v;
+                continue;
+              }
+            }
+
+            // 2) Tunnel ceiling & side walls
+            const rad = Math.sqrt(dxA * dxA + dy * dy);
+            let bgL = endlessVoid ? 0.015 : (Math.exp(-rad * 5.8) * 0.14);
+
+            if (dy < 0) {
+              bgL += cRib;
+              if (cDashOn) {
+                const cx = dxA * cz * 2.4;
+                const tubeD = Math.abs(Math.abs(cx) - 0.48);
+                if (tubeD < 0.056) bgL += (0.54 - tubeD * 6.0) * cFade;
+              }
+            }
+            if (adxA > Math.abs(dy) * 0.9) {
+              const wz = 0.18 / Math.max(0.02, adxA);
+              if ((((wz * 1.3 + phase * 0.15) % 1) + 1) % 1 < 0.038) {
+                bgL += 0.13 * Math.exp(-wz * 0.20);
+              }
+            }
+
+            // 3) Escalator steps & handrails
+            if (dy > 0.004 && adxA <= railOuter) {
+              if (adxA >= railInner) {
+                const rn = (adxA - railInner) / (railOuter - railInner);
+                const s = Math.sin(rn * Math.PI);
+                bgL = (0.14 + s * s * 0.36 + (seg < 0.08 ? 0.22 : 0)) * distFade;
+              } else if (adxA >= skirtInner) {
+                const sp = (adxA - skirtInner) / (railInner - skirtInner);
+                const d = (sp - 0.35) * 5;
+                bgL = (0.10 + Math.exp(-(d * d)) * 0.44) * distFade;
+              } else {
+                const u = dxA / (skirtInner > 0.001 ? skirtInner : 0.001);
+                const rib = 0.5 + 0.5 * Math.cos(u * 56.548); // 18 * PI
+                const safety = (u > 0.88 || u < -0.88) ? 0.26 : 0;
+                bgL = (nosing + tread + rib * 0.08 + safety) * stepDepthScale;
+              }
+            }
+
+            v = flashlight > 0 ? bgL * (0.02 + fl * 1.75) : bgL * lightsFactor;
+
+            // Act IX headache tunnel-vision & throbbing concentric pain rings!
+            if (headache > 0.01) {
+              const pr = Math.sqrt((nx - 0.5) * (nx - 0.5) * aspect * aspect + (ny - 0.5) * (ny - 0.5));
+              const vig = Math.max(0, 1 - pr * (1.2 + headache * 1.45));
+              const pulseRing = Math.sin(pr * 26 - t * 22) > 0.86 ? headache * 0.45 : 0;
+              v = v * vig + pulseRing * (1 - vig * 0.5);
+            }
+
+            luma[row + x] = v;
+          }
+        }
+      }
+
+      // ACT V (64..78s): Hero approaches the escalator, steps on -> WORLD FREEZES!
+      function renderAct5(t, lt, frame) {
+        const stepOn = lt < 8.4;
+        const phase = stepOn ? lt * 1.4 : 8.4 * 1.4 + Math.sin((lt - 8.4) * 35) * 0.02;
+        const zoom = stepOn ? (0.02 + (lt / 8.4) * 0.22) : 0.24;
+        const flick = stepOn ? 0.92 : (Math.sin(t * 40) > -0.3 ? 1.0 : 0.18);
+        renderEscalatorScene(t, lt, frame, {
+          phase,
+          zoom,
+          lightsFactor: flick,
+          flashlight: 0, flashX: 0.5, flashY: 0.5, flashRad: 0.25,
+          figReveal: stepOn ? 0.85 : 0.95,
+          eyeGlow: lt > 8.4 ? 1.0 : 0.3
+        });
+      }
+
+      // ACT VI (78..94s): Endless Escalator — looks UP (no top!), then turns & looks DOWN (no bottom!)
+      function renderAct6(t, lt, frame) {
+        const lookDown = lt > 7.8;
+        const phase = lookDown ? -lt * 2.2 : lt * 2.2;
+        renderEscalatorScene(t, lt, frame, {
+          phase,
+          zoom: 0.14,
+          lightsFactor: 0.78,
+          flashlight: 0, flashX: 0.5, flashY: 0.5, flashRad: 0.25,
+          figReveal: 0,
+          eyeGlow: 0,
+          lookDown,
+          endlessVoid: true
+        });
+      }
+
+      // ACT VII (94..110s): Hero reaches into pocket and pulls out the mysterious 1-bit pixel REMOTE!
+      function renderAct7(t, lt, frame) {
+        renderEscalatorScene(t, lt, frame, {
+          phase: lt * 1.8,
+          zoom: 0.10,
+          lightsFactor: 0.42,
+          flashlight: 0, flashX: 0.5, flashY: 0.5, flashRad: 0.25,
+          figReveal: 0, eyeGlow: 0, endlessVoid: true
+        });
+        // Remote rises smoothly from bottom of viewport into center foreground!
+        const rise = clamp01((lt - 1.2) / 3.2);
+        const ease = 1 - Math.pow(1 - rise, 3);
+        const rScale = Math.min(gw, gh) * 0.62;
+        const rCy = gh * (1.35 - ease * 0.83) + Math.sin(t * 2.4) * 2.5;
+        drawRemoteOverlay(t, gw * 0.5, rCy, rScale, 0, 0);
+      }
+
+      // ACT VIII (110..126s): Testing the remote! DOWN button -> dramatic stop & reverse -> UP button -> reverse!
+      function renderAct8(t, lt, frame) {
+        // 0..2.5s normal UP -> 2.5..4.8s brake to dead stop (DOWN pressed) -> 4.8..9.5s runs DOWN -> 9.5..11.5s brake (UP pressed) -> 11.5..16s runs UP
+        let phase = 0;
+        let activeBtn = 0;
+        if (lt < 2.5) {
+          phase = lt * 2.0;
+        } else if (lt < 4.5) {
+          const u = (lt - 2.5) / 2.0;
+          phase = 5.0 + 2.0 * (u - u * u * 0.5);
+          activeBtn = 2; // DOWN pressed
+        } else if (lt < 9.5) {
+          const u = lt - 4.5;
+          phase = 6.0 - u * 2.4;
+          activeBtn = lt < 5.5 ? 2 : 0;
+        } else if (lt < 11.5) {
+          const u = (lt - 9.5) / 2.0;
+          phase = -6.0 - 2.0 * (u - u * u * 0.5);
+          activeBtn = 1; // UP pressed
+        } else {
+          const u = lt - 11.5;
+          phase = -7.0 + u * 2.6;
+          activeBtn = lt < 12.6 ? 1 : 0;
+        }
+
+        const braking = (lt >= 2.5 && lt < 4.5) || (lt >= 9.5 && lt < 11.5);
+        renderEscalatorScene(t, lt, frame, {
+          phase,
+          zoom: 0.12,
+          lightsFactor: braking ? (Math.sin(t * 36) > 0 ? 0.9 : 0.25) : 0.72,
+          flashlight: 0, flashX: 0.5, flashY: 0.5, flashRad: 0.25,
+          figReveal: 0, eyeGlow: 0, endlessVoid: true
+        });
+        // Remote held in lower-right foreground so we see both escalator & buttons!
+        const rScale = Math.min(gw, gh) * 0.46;
+        drawRemoteOverlay(t, gw * 0.80, gh * 0.66, rScale, activeBtn, 0);
+      }
+
+      // ACT IX (126..143s): Holding ACCELERATE -> insane speed + splitting headache + tunnel vision!
+      function renderAct9(t, lt, frame) {
+        const prog = clamp01(lt / 17.0); // 0 -> 1 over 17s
+        const speed = 2.4 + prog * prog * 18.0;
+        const phase = lt * speed;
+        const headache = Math.max(0, (prog - 0.25) / 0.75);
+
+        renderEscalatorScene(t, lt, frame, {
+          phase,
+          zoom: 0.14 + prog * 0.45,
+          lightsFactor: 0.85 * (Math.sin(t * (14 + prog * 42)) > -0.7 ? 1.0 : 0.25),
+          flashlight: 0, flashX: 0.5, flashY: 0.5, flashRad: 0.25,
+          figReveal: prog > 0.65 ? prog : 0,
+          eyeGlow: prog > 0.80 ? 1.0 : 0,
+          endlessVoid: prog < 0.65,
+          headache
+        });
+        const rScale = Math.min(gw, gh) * 0.42;
+        const tremorX = (Math.random() - 0.5) * headache * 8;
+        const tremorY = (Math.random() - 0.5) * headache * 8;
+        drawRemoteOverlay(t, gw * 0.80 + tremorX, gh * 0.68 + tremorY, rScale, 3, prog);
+      }
+
+      // ACT X (143..160s): THE MIND-GLITCH! Wild strobe fractures, live-game warning words, flashing eyes!
+      function renderAct10(t, lt, frame) {
+        const aspect = gw / gh;
+        const invW = 1 / gw, invH = 1 / gh;
+        const mode = Math.floor(lt * 2.2) % 4;
+        const invert = (Math.floor(lt * 3.5) % 2 === 1);
+
+        if (mode === 0 || mode === 2) {
+          // Fractured hyper-speed escalator + harsh horizontal tears
+          renderEscalatorScene(t, lt, frame, {
+            phase: lt * 22.0,
+            zoom: 0.45 + Math.sin(lt * 7) * 0.25,
+            lightsFactor: 1.0,
+            flashlight: 0, flashX: 0.5, flashY: 0.5, flashRad: 0.25,
+            figReveal: 1.0,
+            eyeGlow: 1.0,
+            headache: 0.45
+          });
+        } else {
+          // Pure 1-bit neurological shockwaves + looming silhouette flashes
+          for (let y = 0; y < gh; y++) {
+            const ny = y * invH;
+            const row = y * gw;
+            for (let x = 0; x < gw; x++) {
+              const nx = x * invW;
+              const r = Math.hypot((nx - 0.5) * aspect, ny - 0.5);
+              let v = Math.sin(r * 38 - t * 34) > 0.2 ? 0.65 : 0.05;
+              const fig = evalDoorwayFigure(nx, ny, 0.5, 0.48, 0.24, 0.34, 0.9, 1.0, aspect);
+              if (fig >= 0 && mode === 3) v = fig;
+              if (hash2(x, y, frame) > 0.84) v = 1 - v;
+              luma[row + x] = v;
+            }
+          }
+        }
+
+        // Occasional full-frame inverted shock flicker
+        if (invert && (frame % 3 === 0)) {
+          for (let i = 0; i < luma.length; i++) luma[i] = 1 - luma[i];
+        }
+      }
+
+      // ACT XI (160..172s): Coming to — breathless silence, narrow flashlight beam finds the Figure still waiting!
+      function renderAct11(t, lt, frame) {
+        const aspect = gw / gh;
+        const isPortrait = aspect < 0.9;
+        const zoom = 0.32 + (lt / 12) * 0.14;
+        const vpy = (isPortrait ? 0.28 : 0.25) + zoom * 0.13;
+        const doorH = (isPortrait ? 0.066 : 0.078) * (1 + zoom * 2.6);
+        const targetY = vpy - doorH * 0.46;
+
+        let flOn = 0, fx = 0.5, fy = 0.65;
+        if (lt < 1.6) {
+          flOn = 0;
+        } else if (lt < 4.5) {
+          const u = (lt - 1.6) / 2.9;
+          flOn = 1.0;
+          fx = 0.35 + Math.sin(u * Math.PI) * 0.28;
+          fy = 0.72 - u * 0.18;
+        } else if (lt < 7.2) {
+          const u = (lt - 4.5) / 2.7;
+          const ease = u * u * (3 - 2 * u);
+          flOn = 1.0;
+          fx = 0.50;
+          fy = 0.54 + (targetY - 0.54) * ease;
+        } else {
+          flOn = 1.05;
+          fx = 0.50 + Math.sin(t * 7.5) * 0.012;
+          fy = targetY + Math.cos(t * 6.2) * 0.010;
+        }
+
+        const blinkOff = (lt > 9.4 && lt < 9.6);
+        renderEscalatorScene(t, lt, frame, {
+          phase: lt * 0.55,
+          zoom,
+          lightsFactor: 0.02,
+          flashlight: flOn,
+          flashX: fx, flashY: fy, flashRad: 0.22,
+          figReveal: 1.0,
+          eyeGlow: (lt > 7.2 && !blinkOff) ? 1.0 : 0.0
+        });
+      }
+
+      // ACT XII (172..180s): Handoff — Clean Escalator + Remote ready for the Player!
+      function renderAct12(t, lt, frame) {
+        const fadeOut = lt > 6.6 ? Math.max(0, 1 - (lt - 6.6) / 1.4) : 1.0;
+        renderEscalatorScene(t, lt, frame, {
+          phase: lt * 1.15,
+          zoom: 0.08,
+          lightsFactor: 0.62 * fadeOut,
+          flashlight: 0, flashX: 0.5, flashY: 0.5, flashRad: 0.25,
+          figReveal: 0.45 * fadeOut,
+          eyeGlow: 0.0
+        });
+      }
+
+      function renderFilmFrame(rawT, frame) {
+        if (rawT < WARN_DUR) {
+          // Pure calm pitch black during 10-second epilepsy warning (zero flashing!)
+          stageEl.style.transform = '';
+          flashLayer.style.opacity = '0';
+          pix32.fill(0xff000000);
+          ctx.putImageData(imgData, 0, 0);
+          return;
+        }
+        const t = rawT - WARN_DUR;
+        const act = getAct(t);
+        const lt = t - act.t0;
+        luma.fill(0);
+
+        switch (act.id) {
+          case 0:  renderAct1(t, lt, frame); break;
+          case 1:  renderAct2(t, lt, frame); break;
+          case 2:  renderAct3(t, lt, frame); break;
+          case 3:  renderAct4(t, lt, frame); break;
+          case 4:  renderAct5(t, lt, frame); break;
+          case 5:  renderAct6(t, lt, frame); break;
+          case 6:  renderAct7(t, lt, frame); break;
+          case 7:  renderAct8(t, lt, frame); break;
+          case 8:  renderAct9(t, lt, frame); break;
+          case 9:  renderAct10(t, lt, frame); break;
+          case 10: renderAct11(t, lt, frame); break;
+          default: renderAct12(t, lt, frame); break;
+        }
+
+        // Camera tremor during headache (Act IX) & mind-glitch (Act X)
+        if (act.id === 8 || act.id === 9) {
+          const amp = act.id === 9 ? 12 : Math.max(0, ((lt / 17) - 0.35) * 14);
+          const sx = Math.round((Math.random() - 0.5) * 2 * amp);
+          const sy = Math.round((Math.random() - 0.5) * 2 * amp);
+          stageEl.style.transform = amp > 0.5 ? `translate3d(${sx}px, ${sy}px, 0)` : '';
+        } else {
+          stageEl.style.transform = '';
+        }
+
+        // Horizontal glitch tear intensity
+        const inCut = lt < 0.28;
+        const glitchProb = act.id === 9 ? 0.52 : (inCut ? 0.45 : (act.id === 8 ? 0.14 : 0.02));
+        const maxShift = act.id === 9 ? 44 : (inCut ? 32 : 12);
+
+        // High-density 1-bit Ordered Bayer 4x4 Dither
+        for (let y = 0; y < gh; y++) {
+          const bRow = BAYER4[y & 3];
+          const row = y * gw;
+          let shift = 0;
+          if (hash2(y, frame, 11) < glitchProb) {
+            shift = Math.round((hash2(y, frame, 23) - 0.5) * maxShift);
+          }
+          for (let x = 0; x < gw; x++) {
+            let sx = x + shift;
+            if (sx < 0) sx = 0;
+            else if (sx >= gw) sx = gw - 1;
+            pix32[row + x] = (luma[row + sx] > bRow[x & 3]) ? 0xffffffff : 0xff000000;
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        // White flash hits on major dramatic beats
+        let flashOp = 0;
+        if (lt < 0.11 && act.id > 0 && act.id !== 10) flashOp = (1 - lt / 0.11) * 0.68;
+        if (act.id === 4 && lt > 8.35 && lt < 8.55) flashOp = 0.85; // freeze shock!
+        if (act.id === 9 && (lt % 1.3 < 0.08)) flashOp = 0.72;      // mind-glitch strobes!
+        if (act.id === 10 && lt > 1.55 && lt < 1.70) flashOp = 0.48; // flashlight click!
+        flashLayer.style.opacity = flashOp.toFixed(2);
+      }
+
+      /* =====================================================================
+         3. PROCEDURAL WEB AUDIO SCORE, HEARTBEAT, TINNITUS & HORROR SFX
+      ===================================================================== */
+      const audio = {
+        ctx: null,
+        master: null,
+        drone1: null,
+        drone2: null,
+        droneFilter: null,
+        droneGain: null,
+        tinnitus: null,
+        tinnitusGain: null,
+        muted: false,
+        lastBeatStep: -1,
+        firedCues: new Set(),
+
+        init() {
+          if (this.ctx) return;
+          if ('audioSession' in navigator) {
+            try { navigator.audioSession.type = 'playback'; } catch (_) {}
+          }
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -11;
+          comp.knee.value = 14;
+          comp.ratio.value = 8;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.15;
+
+          const master = this.ctx.createGain();
+          master.gain.value = this.muted ? 0 : 0.64;
+          master.connect(comp);
+          comp.connect(this.ctx.destination);
+
+          // Subterranean station drone
+          const d1 = this.ctx.createOscillator();
+          d1.type = 'sawtooth';
+          d1.frequency.value = 46.25;
+
+          const d2 = this.ctx.createOscillator();
+          d2.type = 'triangle';
+          d2.frequency.value = 92.5;
+
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 180;
+          lp.Q.value = 3.2;
+
+          const dg = this.ctx.createGain();
+          dg.gain.value = 0.0001;
+
+          d1.connect(lp); d2.connect(lp);
+          lp.connect(dg); dg.connect(master);
+          d1.start(); d2.start();
+
+          // Piercing headache tinnitus oscillator (silent except Act IX & X!)
+          const tin = this.ctx.createOscillator();
+          tin.type = 'sine';
+          tin.frequency.value = 2850;
+          const tg = this.ctx.createGain();
+          tg.gain.value = 0.0001;
+          tin.connect(tg);
+          tg.connect(master);
+          tin.start();
+
+          this.master = master;
+          this.drone1 = d1;
+          this.drone2 = d2;
+          this.droneFilter = lp;
+          this.droneGain = dg;
+          this.tinnitus = tin;
+          this.tinnitusGain = tg;
+        },
+
+        unlock() {
+          this.init();
+          if (!this.ctx) return;
+          try {
+            const b = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+            const s = this.ctx.createBufferSource();
+            s.buffer = b;
+            s.connect(this.ctx.destination);
+            s.start(0);
+          } catch (_) {}
+          if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+        },
+
+        setMuted(m) {
+          this.muted = m;
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(m ? 0 : 0.64, this.ctx.currentTime, 0.05);
+          }
+        },
+
+        setPlaying(playing) {
+          if (!this.ctx || !this.droneGain) return;
+          if (!playing) {
+            this.droneGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.06);
+            this.tinnitusGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.06);
+          }
+        },
+
+        makeNoise(dur) {
+          const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+          return buf;
+        },
+
+        playBeatStep(step, act) {
+          if (!this.ctx || this.ctx.state !== 'running' || this.muted) return;
+          const now = this.ctx.currentTime;
+          const s = step % 16;
+
+          // Heartbeat / industrial kick
+          const isKick = (act.id === 8 || act.id === 9)
+            ? (s === 0 || s === 3 || s === 8 || s === 11) // frantic heartbeat double-thump!
+            : (s % 4 === 0 || (act.id >= 5 && s === 14));
+          if (isKick && act.id !== 1) {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(act.id >= 8 ? 112 : 128, now);
+            o.frequency.exponentialRampToValueAtTime(30, now + 0.14);
+            g.gain.setValueAtTime(act.id >= 8 ? 0.50 : 0.38, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+            o.connect(g); g.connect(this.master);
+            o.start(now); o.stop(now + 0.21);
+          }
+
+          // Footsteps in Act II & III
+          if ((act.id === 1 || act.id === 2) && (s === 0 || s === 8)) {
+            const n = this.ctx.createBufferSource();
+            n.buffer = this.makeNoise(0.08);
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.frequency.value = 340; bp.Q.value = 2.5;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.24, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+            n.connect(bp); bp.connect(g); g.connect(this.master);
+            n.start(now);
+          }
+
+          // Crisp mechanical hi-hat / escalator tick
+          if (act.id >= 3 && (s % 2 === 1)) {
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.makeNoise(0.04);
+            const hp = this.ctx.createBiquadFilter();
+            hp.type = 'highpass'; hp.frequency.value = 5400;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(s % 4 === 2 ? 0.10 : 0.05, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+            src.connect(hp); hp.connect(g); g.connect(this.master);
+            src.start(now);
+          }
+
+          // Dark tension bassline (Acts IV, V, VI, VIII, IX)
+          const bassSeq = [92.5, 92.5, 110.0, 92.5, 98.0, 92.5, 123.5, 110.0];
+          if ((act.id === 3 || act.id === 4 || act.id === 5 || act.id === 7 || act.id === 8) && (s % 2 === 0)) {
+            const freq = bassSeq[(step >> 1) % bassSeq.length] * (act.id >= 8 ? 1.0 : 0.5);
+            const o = this.ctx.createOscillator();
+            const lp = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(freq, now);
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(act.id >= 8 ? 1350 : 620, now);
+            lp.frequency.exponentialRampToValueAtTime(160, now + 0.13);
+            g.gain.setValueAtTime(0.17, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            o.connect(lp); lp.connect(g); g.connect(this.master);
+            o.start(now); o.stop(now + 0.15);
+          }
+
+          // Harsh glitch bursts in Act X (Mind-Glitch!)
+          if (act.id === 9 && (s === 0 || s === 6 || s === 10)) {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'square';
+            o.frequency.setValueAtTime(280 + Math.random() * 1400, now);
+            o.frequency.exponentialRampToValueAtTime(55, now + 0.12);
+            g.gain.setValueAtTime(0.20, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            o.connect(g); g.connect(this.master);
+            o.start(now); o.stop(now + 0.14);
+          }
+        },
+
+        playSfx(type) {
+          if (!this.ctx || this.ctx.state !== 'running' || this.muted) return;
+          const now = this.ctx.currentTime;
+
+          if (type === 'boom') {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(115, now);
+            o.frequency.exponentialRampToValueAtTime(24, now + 0.85);
+            g.gain.setValueAtTime(0.65, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+            o.connect(g); g.connect(this.master);
+            o.start(now); o.stop(now + 1.0);
+          } else if (type === 'trainDepart') {
+            // Metro train accelerating away into the tunnel
+            const dur = 4.2;
+            const o = this.ctx.createOscillator();
+            const lp = this.ctx.createBiquadFilter();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(65, now);
+            o.frequency.exponentialRampToValueAtTime(240, now + dur);
+            lp.type = 'lowpass'; lp.frequency.value = 380;
+            g.gain.setValueAtTime(0.22, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            o.connect(lp); lp.connect(g); g.connect(this.master);
+            o.start(now); o.stop(now + dur + 0.05);
+          } else if (type === 'gateRattle') {
+            // Metallic locked shutter rattle
+            [0, 0.14, 0.30, 0.45].forEach((off) => {
+              const n = this.ctx.createBufferSource();
+              n.buffer = this.makeNoise(0.09);
+              const bp = this.ctx.createBiquadFilter();
+              bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 7;
+              const g = this.ctx.createGain();
+              g.gain.setValueAtTime(0.32, now + off);
+              g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.085);
+              n.connect(bp); bp.connect(g); g.connect(this.master);
+              n.start(now + off);
+            });
+          } else if (type === 'escReverse') {
+            // Dramatic escalator shutdown & reverse restart!
+            const dur = 2.0;
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(160, now);
+            o.frequency.exponentialRampToValueAtTime(34, now + 0.95);
+            o.frequency.setValueAtTime(36, now + 1.15);
+            o.frequency.exponentialRampToValueAtTime(145, now + dur);
+            const lp = this.ctx.createBiquadFilter();
+            lp.type = 'lowpass'; lp.frequency.value = 520;
+            g.gain.setValueAtTime(0.26, now);
+            g.gain.exponentialRampToValueAtTime(0.06, now + 1.0);
+            g.gain.linearRampToValueAtTime(0.24, now + 1.3);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            o.connect(lp); lp.connect(g); g.connect(this.master);
+            o.start(now); o.stop(now + dur + 0.05);
+          } else if (type === 'beep') {
+            // Crisp remote button beep
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'square';
+            o.frequency.setValueAtTime(1280, now);
+            g.gain.setValueAtTime(0.16, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            o.connect(g); g.connect(this.master);
+            o.start(now); o.stop(now + 0.09);
+          } else if (type === 'click') {
+            const n = this.ctx.createBufferSource();
+            n.buffer = this.makeNoise(0.035);
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.frequency.value = 3200; bp.Q.value = 3;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.55, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+            n.connect(bp); bp.connect(g); g.connect(this.master);
+            n.start(now);
+          } else if (type === 'screech') {
+            const dur = 1.5;
+            const n = this.ctx.createBufferSource();
+            n.buffer = this.makeNoise(dur);
+            const bp = this.ctx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.Q.value = 12;
+            bp.frequency.setValueAtTime(1900, now);
+            bp.frequency.exponentialRampToValueAtTime(420, now + dur);
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.32, now + 0.2);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            n.connect(bp); bp.connect(g); g.connect(this.master);
+            n.start(now);
+          } else if (type === 'whisper') {
+            const dur = 2.4;
+            const n = this.ctx.createBufferSource();
+            n.buffer = this.makeNoise(dur);
+            const f1 = this.ctx.createBiquadFilter();
+            f1.type = 'bandpass'; f1.Q.value = 11;
+            f1.frequency.setValueAtTime(340, now);
+            f1.frequency.exponentialRampToValueAtTime(840, now + 1.0);
+            f1.frequency.exponentialRampToValueAtTime(280, now + dur);
+            const f2 = this.ctx.createBiquadFilter();
+            f2.type = 'bandpass'; f2.Q.value = 13;
+            f2.frequency.setValueAtTime(1250, now);
+            f2.frequency.exponentialRampToValueAtTime(2400, now + 1.0);
+            f2.frequency.exponentialRampToValueAtTime(940, now + dur);
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(0.36, now + 0.65);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            n.connect(f1); n.connect(f2); f1.connect(g); f2.connect(g); g.connect(this.master);
+            n.start(now);
+          } else if (type === 'denied') {
+            [0, 0.16].forEach((off) => {
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(160, now + off);
+              g.gain.setValueAtTime(0.24, now + off);
+              g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.13);
+              o.connect(g); g.connect(this.master);
+              o.start(now + off); o.stop(now + off + 0.15);
+            });
+          }
+        },
+
+        update(rawT, playing) {
+          if (!this.ctx || !playing || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          if (rawT < WARN_DUR) {
+            // Silent / ultra-calm during the 10-second epilepsy warning
+            this.droneGain.gain.setTargetAtTime(0.0001, now, 0.15);
+            this.tinnitusGain.gain.setTargetAtTime(0.0001, now, 0.08);
+            return;
+          }
+          const t = rawT - WARN_DUR;
+          const act = getAct(t);
+          const lt = t - act.t0;
+
+          // Subterranean drone level & filter
+          const droneLevel = act.id === 10 ? 0.11 : (act.id === 11 ? 0.08 : 0.19);
+          const cutoff = act.id === 10 ? 110 : (act.id === 8 || act.id === 9 ? 680 : 220);
+          this.droneGain.gain.setTargetAtTime(droneLevel, now, 0.2);
+          this.droneFilter.frequency.setTargetAtTime(cutoff, now, 0.2);
+
+          // Headache piercing tinnitus builds through Act IX and peaks into Act X!
+          let tinLevel = 0.0001;
+          let tinFreq = 2850;
+          if (act.id === 8) {
+            const p = clamp01((lt - 4.0) / 13.0);
+            tinLevel = 0.0001 + p * p * 0.14;
+            tinFreq = 2600 + p * 900;
+          } else if (act.id === 9) {
+            tinLevel = 0.12 * (1 - lt / 17.0);
+            tinFreq = 3200 + Math.sin(t * 20) * 280;
+          }
+          this.tinnitusGain.gain.setTargetAtTime(tinLevel, now, 0.08);
+          this.tinnitus.frequency.setTargetAtTime(tinFreq, now, 0.08);
+
+          // Beat sequencer
+          if (act.bpm > 0) {
+            const stepDur = 60 / act.bpm / 4;
+            const step = Math.floor(t / stepDur);
+            if (step !== this.lastBeatStep) {
+              this.lastBeatStep = step;
+              this.playBeatStep(step, act);
+            }
+          }
+
+          // Scripted sound cues
+          const CUES = [
+            [0.05,  'boom'],
+            [3.2,   'trainDepart'],
+            [15.0,  'boom'],
+            [25.0,  'gateRattle'],
+            [30.0,  'boom'],
+            [46.0,  'beep'],
+            [54.2,  'denied'],
+            [57.5,  'screech'],
+            [64.0,  'boom'],
+            [72.4,  'boom'],
+            [78.0,  'boom'],
+            [85.8,  'screech'],
+            [94.0,  'beep'],
+            [112.5, 'beep'],
+            [112.6, 'escReverse'],
+            [119.5, 'beep'],
+            [119.6, 'escReverse'],
+            [126.0, 'beep'],
+            [126.2, 'boom'],
+            [143.0, 'boom'],
+            [145.4, 'screech'],
+            [150.4, 'boom'],
+            [155.1, 'screech'],
+            [158.1, 'denied'],
+            [160.0, 'boom'],
+            [161.6, 'click'],
+            [164.0, 'whisper'],
+            [168.0, 'whisper'],
+            [172.0, 'boom']
+          ];
+          for (let i = 0; i < CUES.length; i++) {
+            const [ct, sfx] = CUES[i];
+            if (t >= ct && t < ct + 0.35 && !this.firedCues.has(i)) {
+              this.firedCues.add(i);
+              this.playSfx(sfx);
+            }
+          }
+        },
+
+        resetCues(rawNewT) {
+          this.firedCues.clear();
+          this.lastBeatStep = -1;
+          const newT = rawNewT - WARN_DUR;
+          const cueTimes = [0.05,3.2,15,25,30,46,54.2,57.5,64,72.4,78,85.8,94,112.5,112.6,119.5,119.6,126,126.2,143,145.4,150.4,155.1,158.1,160,161.6,164,168,172];
+          cueTimes.forEach((ct, idx) => {
+            if (ct < newT - 0.05) this.firedCues.add(idx);
+          });
+        }
+      };
+
+      
+
+      /* =====================================================================
+         B. PRODUCTION 00:00:00 15s TAKEOVER -> SHORT FILM -> indexpro.html
+      ===================================================================== */
+      const overloadAudio = window.__kokiAudio;
+      const pageLoadedAt = performance.now();
+
+      const sceneRoot = document.getElementById('scene-root');
+      const shatterEl = document.getElementById('zero-shatter');
+      const shatterCanvas = document.getElementById('shatter-canvas');
+      const shatterCtx = shatterCanvas.getContext('2d', { alpha: false });
+      const shatterTitle = document.getElementById('shatter-title');
+      const shatterSub = document.getElementById('shatter-sub');
+      const shatterBarWrap = document.getElementById('shatter-bar-wrap');
+      const shatterBarFill = document.getElementById('shatter-bar-fill');
+      const filmRoot = document.getElementById('film-root');
+      const filmAudioGate = document.getElementById('film-audio-gate');
+      const filmEndGate = document.getElementById('film-end-gate');
+      const filmUnlockBtn = document.getElementById('film-unlock-start');
+      const filmDirectGameBtn = document.getElementById('film-direct-game-btn');
+      const filmSkipBtn = document.getElementById('film-skip-btn');
+      const filmReplayBtn = document.getElementById('film-replay-btn');
+      const filmFlashlightBtn = document.getElementById('film-flashlight-btn');
+      const handoffFlash = document.getElementById('handoff-flash');
+
+      // Show direct jump option on audio gate if visitor already watched the film once
+      try {
+        if (localStorage.getItem('koki_film_seen') === '1') {
+          filmDirectGameBtn.style.display = 'inline-block';
+        }
+      } catch (_) {}
+
+      let transitionStarted = false;
+      const TRANSITION_DUR = 15.0;
+      let filmTime = 0;
+      let filmPlaying = false;
+      let filmFrameCount = 0;
+      let filmLastRaf = performance.now();
+
+      function getAct(t) {
+        for (let i = ACTS.length - 1; i >= 0; i--) {
+          if (t >= ACTS[i].t0) return ACTS[i];
+        }
+        return ACTS[0];
+      }
+
+      function tryLockLandscape() {
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      const REDACT_CHARS = '█▓▒░▌▐█▓?!#█';
+      function makeGlitchRedaction(frame) {
+        let out = '';
+        for (let i = 0; i < 6; i++) {
+          const r = hash2(i, frame, 77);
+          if (r < 0.42) out += '█';
+          else out += REDACT_CHARS[Math.floor(hash2(i, frame, 91) * REDACT_CHARS.length)];
+        }
+        return out;
+      }
+
+      function updateFilmHud(rawT) {
+        const inWarn = rawT < WARN_DUR;
+        const gateShown = filmAudioGate.classList.contains('visible') || filmEndGate.classList.contains('visible');
+        epilepsyCard.classList.toggle('visible', inWarn && !gateShown);
+        filmSkipBtn.classList.toggle('visible', !inWarn && !gateShown);
+
+        if (inWarn) {
+          const rem = Math.max(1, Math.ceil(WARN_DUR - rawT));
+          epilepsyCount.textContent = `A FILM INDUL: ${rem} MP`;
+          epilepsyFill.style.width = `${Math.round((rawT / WARN_DUR) * 100)}%`;
+          subtitleBox.classList.remove('visible');
+          bigTitle.className = '';
+          subTag.classList.remove('visible', 'redacted-glitch');
+          holdMeter.classList.remove('visible');
+          return;
+        }
+
+        const t = rawT - WARN_DUR;
+        const act = getAct(t);
+        const lt = t - act.t0;
+
+        if (act.id === 8) {
+          const prog = clamp01(lt / 17.0);
+          holdMeter.classList.add('visible');
+          holdMeterFill.style.width = `${Math.round(prog * 100)}%`;
+          holdMeterLabel.textContent = prog > 0.72 ? 'FIGYELEM // TÚLTERHELÉS!' : `GYORSÍTÁS // ${(prog * 10).toFixed(1)} MP`;
+        } else {
+          holdMeter.classList.remove('visible');
+        }
+
+        let activeSub = '';
+        for (let i = 0; i < SUBTITLES.length; i++) {
+          if (t >= SUBTITLES[i][0] && t <= SUBTITLES[i][1]) {
+            activeSub = SUBTITLES[i][2];
+            break;
+          }
+        }
+        if (activeSub) {
+          subtitleBox.textContent = activeSub;
+          subtitleBox.classList.add('visible');
+        } else {
+          subtitleBox.classList.remove('visible');
+        }
+
+        let activeTitle = null;
+        for (let i = 0; i < TITLES.length; i++) {
+          if (t >= TITLES[i][0] && t <= TITLES[i][1]) {
+            activeTitle = TITLES[i];
+            break;
+          }
+        }
+        if (activeTitle) {
+          bigTitle.textContent = activeTitle[2];
+          const st = activeTitle[4];
+          let cls = 'visible';
+          if (st === 'bare') cls += ' bare';
+          else if (st === 'inverted') cls += ' inverted';
+          else if (st === 'mind') cls += ' mind-glitch';
+          else if (st === 'mind-inv') cls += ' mind-glitch inverted';
+          bigTitle.className = cls;
+
+          if (activeTitle[3]) {
+            if (activeTitle[3].includes('__REDACTED__')) {
+              const bar = makeGlitchRedaction(filmFrameCount >> 1);
+              subTag.innerHTML = `<span class="film-redact-bar">${bar}</span> // HAMAROSAN`;
+              subTag.classList.add('visible', 'redacted-glitch');
+            } else {
+              subTag.textContent = activeTitle[3];
+              subTag.classList.remove('redacted-glitch');
+              subTag.classList.add('visible');
+            }
+          } else {
+            subTag.classList.remove('visible', 'redacted-glitch');
+          }
+        } else {
+          bigTitle.className = '';
+          subTag.classList.remove('visible', 'redacted-glitch');
+        }
+      }
+
+      function resumeFilm(fromStart) {
+        audio.unlock();
+        tryLockLandscape();
+        filmAudioGate.classList.remove('visible');
+        filmEndGate.classList.remove('visible');
+        if (fromStart) {
+          filmTime = 0;
+          audio.resetCues(0);
+        }
+        filmPlaying = true;
+      }
+
+      function pauseFilm() {
+        filmPlaying = false;
+        audio.setPlaying(false);
+      }
+
+      function goToInteractiveGame() {
+        try { localStorage.setItem('koki_film_seen', '1'); } catch (_) {}
+        audio.unlock();
+        audio.playSfx('click');
+        pauseFilm();
+        handoffFlash.classList.add('on');
+        setTimeout(() => {
+          window.location.href = 'indexpro.html';
+        }, 160);
+      }
+
+      function enterFilmMode(forceGate) {
+        window.__filmActive = true;
+        if (overloadAudio && typeof overloadAudio.setSuppressed === 'function') {
+          overloadAudio.setSuppressed(true);
+        }
+        sceneRoot.style.display = 'none';
+        filmRoot.classList.add('active');
+        resizeCanvas();
+
+        filmTime = 0;
+        audio.resetCues(0);
+
+        const audioReady = !forceGate && overloadAudio && overloadAudio.isRunning && overloadAudio.isRunning();
+        if (audioReady) {
+          resumeFilm(true);
+        } else {
+          filmPlaying = false;
+          filmAudioGate.classList.add('visible');
+          filmEndGate.classList.remove('visible');
+          renderFilmFrame(0, 0);
+          updateFilmHud(0);
+        }
+      }
+
+      // Triggered at 00:00:00 (live countdown expiry OR visitor arriving after 17:00:00)
+      window.__onCountdownZero = () => {
+        if (transitionStarted) return;
+        transitionStarted = true;
+        window.__filmActive = true;
+
+        // If visitor opened the page fresh AFTER 17:00:00 (< 1.5s after page load),
+        // present the crisp 1-tap "ADÁS FOGADÁSA" gate immediately so mobile audio unlocks cleanly!
+        const arrivedAfterPremiere = (performance.now() - pageLoadedAt) < 1500;
+        if (arrivedAfterPremiere) {
+          enterFilmMode(true);
+          return;
+        }
+
+        // Otherwise they watched the countdown hit 00:00:00 LIVE -> run the full 15s takeover!
+        const canSound = () => overloadAudio && overloadAudio.isRunning && overloadAudio.isRunning();
+        if (canSound()) {
+          audio.unlock();
+          if (overloadAudio.setSuppressed) overloadAudio.setSuppressed(true);
+        }
+
+        const sw = 320, sh = 180;
+        shatterCanvas.width = sw;
+        shatterCanvas.height = sh;
+        shatterEl.classList.add('active');
+        shatterEl.classList.remove('crt-collapse');
+
+        const COLORS = ['#00ff55', '#00ffe5', '#ff004c', '#b400ff', '#ffffff'];
+        const fired = new Set();
+        function cueOnce(key, fn) {
+          if (fired.has(key)) return;
+          fired.add(key);
+          if (canSound() || (audio.ctx && audio.ctx.state === 'running')) fn();
+        }
+
+        function playCrtPowerOff() {
+          if (!audio.ctx || audio.ctx.state !== 'running') return;
+          const now = audio.ctx.currentTime;
+          const o = audio.ctx.createOscillator();
+          const g = audio.ctx.createGain();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(3400, now);
+          o.frequency.exponentialRampToValueAtTime(48, now + 0.55);
+          g.gain.setValueAtTime(0.24, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+          o.connect(g); g.connect(audio.master);
+          o.start(now); o.stop(now + 0.65);
+
+          const th = audio.ctx.createOscillator();
+          const tg = audio.ctx.createGain();
+          th.type = 'sine';
+          th.frequency.setValueAtTime(95, now + 0.35);
+          th.frequency.exponentialRampToValueAtTime(22, now + 0.85);
+          tg.gain.setValueAtTime(0.55, now + 0.35);
+          tg.gain.exponentialRampToValueAtTime(0.001, now + 0.90);
+          th.connect(tg); tg.connect(audio.master);
+          th.start(now + 0.35); th.stop(now + 0.92);
+        }
+
+        function playDecodeRiser() {
+          if (!audio.ctx || audio.ctx.state !== 'running') return;
+          const now = audio.ctx.currentTime;
+          const dur = 3.8;
+          const o1 = audio.ctx.createOscillator();
+          const o2 = audio.ctx.createOscillator();
+          const lp = audio.ctx.createBiquadFilter();
+          const g = audio.ctx.createGain();
+          o1.type = 'sawtooth'; o2.type = 'triangle';
+          o1.frequency.setValueAtTime(55, now);
+          o1.frequency.exponentialRampToValueAtTime(310, now + dur);
+          o2.frequency.setValueAtTime(110.5, now);
+          o2.frequency.exponentialRampToValueAtTime(620, now + dur);
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(240, now);
+          lp.frequency.exponentialRampToValueAtTime(2800, now + dur);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.exponentialRampToValueAtTime(0.24, now + dur - 0.08);
+          g.gain.linearRampToValueAtTime(0.0001, now + dur);
+          o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(audio.master);
+          o1.start(now); o2.start(now);
+          o1.stop(now + dur + 0.04); o2.stop(now + dur + 0.04);
+        }
+
+        const startTs = performance.now();
+        let frame = 0;
+
+        function drawShatter(ts) {
+          const s = (ts - startTs) / 1000;
+          frame++;
+
+          if (s < 2.5) {
+            cueOnce('s1_boom', () => audio.playSfx('boom'));
+            shatterCtx.fillStyle = '#000000';
+            shatterCtx.fillRect(0, 0, sw, sh);
+            const tears = Math.floor(4 + s * 8);
+            for (let i = 0; i < tears; i++) {
+              const y = (Math.random() * sh) | 0;
+              const w = 20 + Math.random() * 180;
+              const x = Math.random() * (sw - w);
+              shatterCtx.fillStyle = COLORS[(Math.random() * COLORS.length) | 0];
+              shatterCtx.fillRect(x, y, w, 1);
+            }
+            shatterTitle.textContent = (s > 1.8 && (frame & 1)) ? '██:██:██' : '00:00:00';
+            shatterTitle.style.color = '#ffffff';
+            shatterTitle.style.textShadow = '-4px 0 #ff004c, 4px 0 #00ffe5';
+            shatterSub.textContent = s > 1.1 ? 'IDŐ LEJÁRT // OVERLOAD' : '';
+            shatterSub.classList.toggle('visible', s > 1.1);
+            shatterBarWrap.classList.remove('visible');
+          } else if (s < 6.0) {
+            const p = (s - 2.5) / 3.5;
+            cueOnce('s2_boom', () => audio.playSfx('boom'));
+            if (s > 3.6) cueOnce('s2_screech', () => audio.playSfx('screech'));
+            if (s > 4.9) cueOnce('s2_denied', () => audio.playSfx('denied'));
+
+            shatterCtx.fillStyle = (s > 5.75 && s < 5.92) ? '#ffffff' : '#000000';
+            shatterCtx.fillRect(0, 0, sw, sh);
+
+            const useColor = p < 0.72;
+            const bands = Math.floor(24 + p * 65);
+            for (let i = 0; i < bands; i++) {
+              const y = (Math.random() * sh) | 0;
+              const h = 1 + ((Math.random() * (3 + p * 8)) | 0);
+              const w = 30 + Math.random() * (sw - 30);
+              const x = Math.random() * (sw - w);
+              shatterCtx.fillStyle = (useColor && Math.random() < (1 - p))
+                ? COLORS[(Math.random() * 4) | 0]
+                : (Math.random() < 0.8 ? '#ffffff' : '#000000');
+              shatterCtx.fillRect(x, y, w, h);
+            }
+            const rad = ((s * 140) % 190);
+            shatterCtx.fillStyle = useColor ? '#00ff55' : '#ffffff';
+            for (let a = 0; a < 48; a++) {
+              const ang = (a / 48) * Math.PI * 2;
+              shatterCtx.fillRect((sw * 0.5 + Math.cos(ang) * rad) | 0, (sh * 0.5 + Math.sin(ang) * rad) | 0, 2, 2);
+            }
+            const msgs = [
+              'RENDSZER ÖSSZEOMLÁS',
+              'KAPCSOLAT MEGSZAKADT',
+              'ISMERETLEN ADÁS ÉSZLELVE',
+              'FREKVENCIA ÁTVÉTELE...'
+            ];
+            shatterTitle.textContent = p < 0.5 ? 'OVERLOAD // 100%' : 'JEL ÁTTÖRÉS';
+            shatterTitle.style.textShadow = useColor ? '-6px 0 #ff004c, 6px 0 #00ffe5' : '4px 4px 0 #000000';
+            shatterSub.textContent = msgs[Math.min(3, Math.floor(p * 4))];
+            shatterSub.classList.add('visible');
+            shatterBarWrap.classList.remove('visible');
+          } else if (s < 10.0) {
+            const p = (s - 6.0) / 4.0;
+            cueOnce('s3_riser', playDecodeRiser);
+            if (s > 7.2) cueOnce('s3_b1', () => audio.playSfx('beep'));
+            if (s > 8.4) cueOnce('s3_b2', () => audio.playSfx('beep'));
+            if (s > 9.3) cueOnce('s3_b3', () => audio.playSfx('beep'));
+
+            shatterCtx.fillStyle = '#000000';
+            shatterCtx.fillRect(0, 0, sw, sh);
+            shatterCtx.fillStyle = 'rgba(255,255,255,0.12)';
+            for (let gx = 0; gx < sw; gx += 20) shatterCtx.fillRect(gx, 0, 1, sh);
+            for (let gy = 0; gy < sh; gy += 20) shatterCtx.fillRect(0, gy, sw, 1);
+
+            shatterCtx.fillStyle = '#ffffff';
+            const amp = 14 + p * 46;
+            for (let x = 0; x < sw; x += 2) {
+              const nx = x / sw;
+              const env = Math.sin(nx * Math.PI);
+              const wy = sh * 0.5
+                + Math.sin(nx * 26 + s * 22) * amp * env
+                + Math.sin(nx * 74 - s * 40) * amp * 0.35 * env;
+              shatterCtx.fillRect(x, wy | 0, 2, 2);
+            }
+            const r = ((s - 6.0) * 85) % 160;
+            for (let a = 0; a < 64; a++) {
+              const ang = (a / 64) * Math.PI * 2;
+              shatterCtx.fillRect((sw * 0.5 + Math.cos(ang) * r) | 0, (sh * 0.5 + Math.sin(ang) * r) | 0, 2, 2);
+            }
+            shatterTitle.textContent = 'ADÁS BEFOGVA';
+            shatterTitle.style.textShadow = '4px 4px 0 #000000';
+            shatterSub.textContent = `DEKÓDOLÁS // KŐBÁNYA-KISPEST · ${Math.round(p * 100)}%`;
+            shatterSub.classList.add('visible');
+            shatterBarWrap.classList.add('visible');
+            shatterBarFill.style.width = `${Math.round(p * 100)}%`;
+          } else if (s < 12.8) {
+            const p = (s - 10.0) / 2.8;
+            cueOnce('s4_boom', () => audio.playSfx('boom'));
+            cueOnce('s4_whisper', () => audio.playSfx('whisper'));
+            if (s > 11.7) cueOnce('s4_screech', () => audio.playSfx('screech'));
+
+            shatterCtx.fillStyle = '#000000';
+            shatterCtx.fillRect(0, 0, sw, sh);
+            if (p < 0.72 && (frame % 3 !== 0)) {
+              const dw = 54, dh = 104;
+              const dx = ((sw - dw) * 0.5 + (Math.random() - 0.5) * (4 + p * 12)) | 0;
+              const dy = ((sh - dh) * 0.5 - 6 + (Math.random() - 0.5) * 6) | 0;
+              shatterCtx.fillStyle = '#ffffff';
+              for (let yy = dy; yy < dy + dh; yy += 2) {
+                for (let xx = dx; xx < dx + dw; xx += 2) {
+                  if (Math.random() < 0.75) shatterCtx.fillRect(xx, yy, 2, 2);
+                }
+              }
+              shatterCtx.fillStyle = '#000000';
+              const cx = dx + dw * 0.5;
+              shatterCtx.fillRect(cx - 7, dy + 16, 14, 15);
+              shatterCtx.fillRect(cx - 12, dy + 33, 24, 42);
+              shatterCtx.fillRect(cx - 9, dy + 75, 7, 29);
+              shatterCtx.fillRect(cx + 2, dy + 75, 7, 29);
+              shatterCtx.fillStyle = '#ffffff';
+              shatterCtx.fillRect(cx - 4, dy + 22, 2, 2);
+              shatterCtx.fillRect(cx + 2, dy + 22, 2, 2);
+            }
+            shatterCtx.fillStyle = '#ffffff';
+            const snow = Math.floor(240 + p * 500);
+            for (let i = 0; i < snow; i++) {
+              shatterCtx.fillRect((Math.random() * sw) | 0, (Math.random() * sh) | 0, 2, 1);
+            }
+            const rollY = ((s * 260) % sh) | 0;
+            shatterCtx.fillStyle = '#000000';
+            shatterCtx.fillRect(0, rollY, sw, 26);
+            shatterTitle.textContent = p > 0.65 ? '██████' : '';
+            shatterSub.classList.remove('visible');
+            shatterBarWrap.classList.remove('visible');
+          } else if (s < TRANSITION_DUR) {
+            cueOnce('s5_crt', playCrtPowerOff);
+            shatterCtx.fillStyle = '#000000';
+            shatterCtx.fillRect(0, 0, sw, sh);
+            shatterTitle.textContent = '';
+            shatterSub.classList.remove('visible');
+            shatterBarWrap.classList.remove('visible');
+            if (!shatterEl.classList.contains('crt-collapse')) {
+              shatterEl.classList.add('crt-collapse');
+            }
+          } else {
+            shatterEl.classList.remove('active', 'crt-collapse');
+            enterFilmMode(false);
+            return;
+          }
+
+          requestAnimationFrame(drawShatter);
+        }
+        requestAnimationFrame(drawShatter);
+      };
+
+      // Main Film Animation Loop (runs only when filmRoot is active)
+      function filmLoop(now) {
+        requestAnimationFrame(filmLoop);
+        if (!filmRoot.classList.contains('active')) return;
+        if (now - filmLastRaf < 30) return;
+        const dt = Math.min(0.08, (now - filmLastRaf) / 1000);
+        filmLastRaf = now;
+        filmFrameCount++;
+
+        if (filmPlaying) {
+          filmTime += dt;
+          if (filmTime >= DURATION) {
+            filmTime = DURATION;
+            pauseFilm();
+            try { localStorage.setItem('koki_film_seen', '1'); } catch (_) {}
+            filmEndGate.classList.add('visible');
+          }
+          audio.update(filmTime, filmPlaying);
+        }
+
+        updateFilmHud(filmTime);
+        renderFilmFrame(filmTime, filmFrameCount);
+      }
+      requestAnimationFrame(filmLoop);
+
+      // Gate & button events
+      filmUnlockBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resumeFilm(true);
+      });
+      filmDirectGameBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToInteractiveGame();
+      });
+      filmSkipBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pauseFilm();
+        filmTime = DURATION;
+        updateFilmHud(filmTime);
+        filmEndGate.classList.add('visible');
+      });
+      filmReplayBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        resumeFilm(true);
+      });
+      filmFlashlightBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToInteractiveGame();
+      });
+    })();
+  </script>
+
 </body>
 </html>
