@@ -615,8 +615,167 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-top: 4px;
+      padding-top: 8px;
+      border-top: 2px solid var(--white);
       font-size: 0.88em;
+      gap: 8px;
+    }
+
+    .journal-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.86em;
+      letter-spacing: 0.12em;
+      opacity: 0.84;
+      border-bottom: 2px dotted var(--white);
+      padding-bottom: 8px;
+      text-transform: uppercase;
+    }
+
+    .journal-entry-title {
+      font-family: var(--font-display);
+      font-size: clamp(11px, 1.3vw, 15px);
+      letter-spacing: 0.12em;
+      line-height: 1.5;
+      color: var(--white);
+    }
+
+    .journal-body {
+      font-family: var(--font-mono);
+      font-size: clamp(19px, 1.8vw, 24px);
+      line-height: 1.42;
+      letter-spacing: 0.04em;
+      color: var(--white);
+      min-height: 5.5em;
+    }
+
+    .journal-note-tag {
+      font-size: 0.82em;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border: 1.5px dashed var(--white);
+      opacity: 0.88;
+    }
+
+    .journal-page-indicator {
+      font-family: var(--font-display);
+      font-size: clamp(10px, 1.1vw, 13px);
+      letter-spacing: 0.14em;
+      white-space: nowrap;
+    }
+
+    .journal-nav-btn:disabled {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .hud-chip-btn.is-broken {
+      background: var(--white) !important;
+      color: var(--black) !important;
+      animation: sliceJitter 0.22s steps(3) 2;
+    }
+
+    .hud-chip-btn.is-locked {
+      border-style: dashed;
+    }
+
+    .journal-unread-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--white);
+      display: inline-block;
+      animation: blinkStep 0.85s steps(1) infinite;
+    }
+    .journal-unread-dot.read {
+      display: none;
+    }
+
+    .journal-new-badge {
+      background: var(--white);
+      color: var(--black);
+      font-family: var(--font-display);
+      font-size: 9px;
+      padding: 1px 4px;
+      line-height: 1.3;
+      letter-spacing: 0.06em;
+      display: inline-block;
+    }
+    .journal-new-badge.hidden {
+      display: none;
+    }
+
+    /* New journal entry notification toast (localStorage-driven!) */
+    .journal-toast {
+      position: fixed;
+      top: clamp(58px, 8.5vh, 78px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 32;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: min(560px, 92vw);
+      background: var(--black);
+      color: var(--white);
+      border: 2px solid var(--white);
+      box-shadow: 0 0 0 3px var(--black), 5px 5px 0 1px var(--white);
+      padding: 6px 10px 6px 12px;
+      font-family: var(--font-mono);
+      font-size: clamp(15px, 1.5vw, 19px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .journal-toast.visible {
+      display: flex;
+      animation: toastPop 0.28s steps(3) forwards;
+    }
+    .journal-toast-body {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .journal-toast-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .journal-toast-close {
+      background: transparent;
+      color: var(--white);
+      border: 1px solid var(--white);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      line-height: 1;
+      padding: 2px 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .journal-toast-close:hover {
+      background: var(--white);
+      color: var(--black);
+    }
+    @keyframes toastPop {
+      0% { opacity: 0; transform: translate(-50%, -10px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+    body.clean-export .journal-toast {
+      display: none !important;
+    }
+    @media (max-width: 720px) {
+      .journal-toast {
+        top: 46px;
+        padding: 5px 8px 5px 10px;
+        font-size: 14px;
+        gap: 7px;
+      }
+      .journal-new-badge { font-size: 8px; }
     }
 
     /* BOOT CURTAIN */
@@ -1226,8 +1385,10 @@
           <span>HANG:</span>
           <span id="audio-label">BE</span>
         </button>
-        <button type="button" class="hud-chip-btn interactive" id="dossier-btn" aria-label="Titkosított adatlap megnyitása">
-          <span>[ ? ]</span>
+        <button type="button" class="hud-chip-btn interactive" id="dossier-btn" aria-label="Napló megnyitása">
+          <span class="journal-unread-dot" id="journal-unread-dot" aria-hidden="true"></span>
+          <span>NAPLÓ</span>
+          <span class="journal-new-badge hidden" id="journal-new-badge">ÚJ</span>
         </button>
       </div>
     </header>
@@ -1278,7 +1439,7 @@
       </div>
 
       <div class="hint-strip">
-        MOZGASD A KURZORT · KATTINTS A JELHEZ · ↑↓ IRÁNY
+        MOZGASD A KURZORT · TARTSD NYOMVA: GYORSÍTÁS · NAPLÓ
       </div>
 
       <div class="hud-chip">
@@ -1288,38 +1449,39 @@
     </footer>
   </main>
 
-  <!-- CRYPTIC TRANSMISSION MODAL -->
+  <!-- PAGINATED SURVIVOR JOURNAL MODAL -->
   <div class="dossier-backdrop" id="dossier-backdrop" role="dialog" aria-modal="true" aria-labelledby="dossier-title">
     <div class="dossier-panel">
       <div class="dossier-header">
-        <span id="dossier-title">JELENTÉS // KÖKI-01</span>
-        <button type="button" class="hud-chip-btn" id="dossier-close" aria-label="Bezárás">[ X ]</button>
+        <span id="dossier-title">NAPLÓ // BEJEGYZÉS 02</span>
+        <button type="button" class="hud-chip-btn interactive" id="dossier-close" aria-label="Bezárás">[ X ]</button>
       </div>
-      <div class="dossier-row">
-        <span class="dossier-key">TÁRGY</span>
-        <span>KÖKI Mozgólépcső [ ██████ ]</span>
+      <div class="journal-meta">
+        <span style="display:inline-flex;align-items:center;gap:8px;">
+          <span id="journal-time">IDŐ: 00:14</span>
+          <span class="journal-new-badge hidden" id="journal-entry-new">ÚJ</span>
+        </span>
+        <span id="journal-loc">KŐBÁNYA-KISPEST · M3</span>
       </div>
-      <div class="dossier-row">
-        <span class="dossier-key">HELYSZÍN</span>
-        <span>Kőbánya-Kispest</span>
-      </div>
-      <div class="dossier-row">
-        <span class="dossier-key">KOORDINÁTA</span>
-        <span>47°27'49.7"N, 19°08'53.5"E</span>
-      </div>
-      <div class="dossier-row">
-        <span class="dossier-key">IDŐPONT</span>
-        <span>HAMAROSAN · [ FELOLDÁS ALATT ]</span>
-      </div>
-      <div class="dossier-row">
-        <span class="dossier-key">ÜZENET</span>
-        <span>„A két szint között van egy harmadik is. Ha kialszanak a fények, ne nézz hátra.”</span>
-      </div>
+      <div class="journal-entry-title" id="journal-entry-title">MEGHALT A LE GOMB</div>
+      <div class="journal-body" id="journal-body"></div>
+      <div class="journal-note-tag" id="journal-note-tag"></div>
       <div class="dossier-footer">
-        <span>TARTSD A KURZORT: TÚLTERHELÉS</span>
-        <span>ESC = KILÉPÉS</span>
+        <button type="button" class="hud-chip-btn interactive journal-nav-btn" id="journal-prev">◄ ELŐZŐ</button>
+        <span class="journal-page-indicator" id="journal-page">02 / 02</span>
+        <button type="button" class="hud-chip-btn interactive journal-nav-btn" id="journal-next">KÖVETKEZŐ ►</button>
       </div>
     </div>
+  </div>
+
+  <!-- NEW JOURNAL ENTRY NOTIFICATION TOAST (localStorage-tracked) -->
+  <div class="journal-toast interactive" id="journal-toast" role="status" aria-live="polite">
+    <div class="journal-toast-body">
+      <span class="journal-unread-dot" aria-hidden="true"></span>
+      <span class="journal-new-badge">ÚJ</span>
+      <span class="journal-toast-text" id="journal-toast-text">NAPLÓ #02 — MEGHALT A LE GOMB</span>
+    </div>
+    <button type="button" class="journal-toast-close" id="journal-toast-close" aria-label="Értesítés bezárása">×</button>
   </div>
 
   <!-- INSTAGRAM / IN-APP BROWSER EXTERNAL OPENER OVERLAY -->
@@ -2201,28 +2363,61 @@
         fluxReadoutEl.textContent = unstable ? 'FÉNY: INGADÓZIK' : 'FÉNY: STABIL';
       }
 
+      let downFailCount = 0;
+      let downFailTimeout = null;
+      const downFailWhispers = [
+        'A LE gomb nem reagál. Valami eltört a távirányítóban.',
+        'Hiába nyomod. A lépcső már csak felfelé enged.',
+        'Nincs visszaút lefelé. Fent vár rád.',
+        'A LE gomb halott. Nem menekülhetsz innen.'
+      ];
+
+      function triggerDownButtonFail() {
+        // Escalator stutters & refuses to reverse downward — trapped going UP!
+        esc.dir = 1;
+        esc.targetDir = 1;
+        esc.reversing = false;
+        esc.vel = 0.14; // brief mechanical stall hiccup
+        esc.flicker = 0.28;
+        esc.glitchTimer = 0.30;
+
+        dirBtn.classList.add('is-broken', 'is-locked');
+        dirGlyph.textContent = '✕';
+        dirLabel.textContent = 'HIBA';
+        scrambleElement(phaseTagEl, 'HIBA // NINCS VISSZAÚT', 360);
+        triggerTitleGlitch();
+        spawnPulse(0.5, 0.36, 0.85);
+        audioEngine.playBrokenButton();
+
+        const msg = downFailWhispers[Math.min(downFailCount, downFailWhispers.length - 1)];
+        downFailCount++;
+        scrambleElement(whisperTextEl, msg, 420);
+
+        clearTimeout(downFailTimeout);
+        downFailTimeout = setTimeout(() => {
+          dirBtn.classList.remove('is-broken');
+          dirGlyph.textContent = '▲';
+          dirLabel.textContent = 'FEL';
+          scrambleElement(phaseTagEl, '01. SZINT → ??. SZINT', 460);
+        }, 720);
+      }
+
       function toggleDirection(forceDir) {
-        const nextDir = typeof forceDir === 'number' ? forceDir : -esc.targetDir;
-        if (nextDir === esc.targetDir) return;
-
-        esc.revFromDir = Math.abs(esc.dir) > 0.05 ? esc.dir : esc.targetDir;
-        esc.targetDir = nextDir;
-        esc.reversing = true;
-        esc.revTime = 0;
-        esc.flicker = 0.45;
-        esc.glitchTimer = 0.22;
-
-        const goingUp = esc.targetDir > 0;
-        dirGlyph.textContent = goingUp ? '▲' : '▼';
-        dirLabel.textContent = goingUp ? 'FEL' : 'LE';
-        scrambleElement(phaseTagEl, goingUp ? '01. SZINT → ??. SZINT' : '??. SZINT → 00. SZINT', 540);
-        spawnPulse(0.5, 0.36, 1.0);
-        audioEngine.playEscalatorReverse();
+        const nextDir = typeof forceDir === 'number' ? forceDir : -1;
+        if (nextDir < 0) {
+          // DOWN button is DEAD on the remote — cannot escape downward!
+          triggerDownButtonFail();
+          return;
+        }
+        // Already locked going UP
+        esc.targetDir = 1;
+        dirGlyph.textContent = '▲';
+        dirLabel.textContent = 'FEL';
       }
 
       dirBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        toggleDirection();
+        toggleDirection(-1);
       });
 
       // Subtle periodic status telemetry flicker
@@ -2239,19 +2434,122 @@
       }, 100);
 
       /* =====================================================================
-         4. SECRET DOSSIER MODAL
+         4. PAGINATED SURVIVOR JOURNAL (NAPLÓ) — Easy to append new entries!
       ===================================================================== */
+      const JOURNAL_ENTRIES = [
+        {
+          num: '01',
+          time: 'IDŐ: 23:58',
+          loc: 'KŐBÁNYA-KISPEST · M3',
+          title: 'AZ ÜRES ÁLLOMÁS',
+          body: 'Leszálltam az utolsó metróról Kőbánya-Kispesten, de minden rács le volt húzva. A biztonsági szoba hármas kameráján megláttam valakit a mozgólépcső végén. Ráléptem — és azóta se alja, se teteje. A zsebemben talált távirányítóval tudom gyorsítani, de ha 10 másodpercig nyomva tartom, szavak robbannak a fejembe.',
+          tag: 'KOORDINÁTA: 47°27\'49.7"N, 19°08\'53.5"E · TARTSD NYOMVA: GYORSÍTÁS'
+        },
+        {
+          num: '02',
+          time: 'IDŐ: 00:14',
+          loc: 'KÖKI-M3 · VÉGTELEN LÉPCSŐ',
+          title: 'MEGHALT A LE GOMB',
+          body: 'Megpróbáltam megint lefelé fordítani a lépcsőt, hátha visszavisz az aljára. Csak egy tompa kattanás hallatszott… aztán meghalt a LE gomb a távirányítón. Hiába nyomkodom, meg sem moccan. A lépcső már csak felfelé visz — egyenesen az alak felé. Nem tudok elmenekülni innen.',
+          tag: 'ÁLLAPOT: LEFELÉ IRÁNY MEGSZŰNT · CSAK FELFELÉ HALAD'
+        }
+      ];
+
       const dossierBtn = document.getElementById('dossier-btn');
       const dossierBackdrop = document.getElementById('dossier-backdrop');
       const dossierClose = document.getElementById('dossier-close');
+      const dossierTitleEl = document.getElementById('dossier-title');
+      const journalTimeEl = document.getElementById('journal-time');
+      const journalLocEl = document.getElementById('journal-loc');
+      const journalEntryTitleEl = document.getElementById('journal-entry-title');
+      const journalBodyEl = document.getElementById('journal-body');
+      const journalNoteTagEl = document.getElementById('journal-note-tag');
+      const journalPageEl = document.getElementById('journal-page');
+      const journalPrevBtn = document.getElementById('journal-prev');
+      const journalNextBtn = document.getElementById('journal-next');
+      const journalUnreadDot = document.getElementById('journal-unread-dot');
+      const journalNewBadge = document.getElementById('journal-new-badge');
+      const journalEntryNewEl = document.getElementById('journal-entry-new');
+      const journalToast = document.getElementById('journal-toast');
+      const journalToastText = document.getElementById('journal-toast-text');
+      const journalToastClose = document.getElementById('journal-toast-close');
+
+      // localStorage tracking: automatically alerts returning visitors whenever a new entry is added!
+      const JOURNAL_STORAGE_KEY = 'koki_last_seen_journal';
+      let previousSeenCount = 0;
+      try {
+        previousSeenCount = Math.max(0, parseInt(localStorage.getItem(JOURNAL_STORAGE_KEY) || '0', 10) || 0);
+      } catch (_) {}
+      let hasUnreadJournal = JOURNAL_ENTRIES.length > previousSeenCount;
+
+      function syncJournalUnreadUI() {
+        journalUnreadDot.classList.toggle('read', !hasUnreadJournal);
+        journalNewBadge.classList.toggle('hidden', !hasUnreadJournal);
+        if (hasUnreadJournal) {
+          const unreadCount = JOURNAL_ENTRIES.length - previousSeenCount;
+          journalNewBadge.textContent = unreadCount > 1 ? `+${unreadCount}` : 'ÚJ';
+        }
+      }
+      syncJournalUnreadUI();
+
+      function markJournalRead() {
+        hasUnreadJournal = false;
+        journalToast.classList.remove('visible');
+        syncJournalUnreadUI();
+        try {
+          localStorage.setItem(JOURNAL_STORAGE_KEY, String(JOURNAL_ENTRIES.length));
+        } catch (_) {}
+      }
+
+      // Open on the newest journal entry by default
+      let journalIdx = JOURNAL_ENTRIES.length - 1;
+
+      function renderJournalPage() {
+        const entry = JOURNAL_ENTRIES[journalIdx];
+        const total = String(JOURNAL_ENTRIES.length).padStart(2, '0');
+        dossierTitleEl.textContent = `NAPLÓ // BEJEGYZÉS ${entry.num}`;
+        journalTimeEl.textContent = entry.time;
+        journalLocEl.textContent = entry.loc;
+        journalEntryTitleEl.textContent = entry.title;
+        journalBodyEl.textContent = entry.body;
+        journalNoteTagEl.textContent = entry.tag;
+        journalPageEl.textContent = `${entry.num} / ${total}`;
+        journalEntryNewEl.classList.toggle('hidden', (journalIdx + 1) <= previousSeenCount);
+        journalPrevBtn.disabled = journalIdx <= 0;
+        journalNextBtn.disabled = journalIdx >= JOURNAL_ENTRIES.length - 1;
+      }
+      renderJournalPage();
 
       function setDossierOpen(open) {
         dossierBackdrop.classList.toggle('open', open);
         if (open) {
+          renderJournalPage();
+          markJournalRead();
           spawnPulse(0.5, 0.5, 0.85);
           if (audioEngine.enabled) audioEngine.playPulseTone();
         }
       }
+
+      // Show sleek new-entry toast ~1.4s after load if there is an unseen journal entry!
+      if (hasUnreadJournal && !cleanExportMode) {
+        const latest = JOURNAL_ENTRIES[JOURNAL_ENTRIES.length - 1];
+        journalToastText.textContent = `ÚJ NAPLÓ #${latest.num} — ${latest.title}`;
+        setTimeout(() => {
+          if (hasUnreadJournal && !dossierBackdrop.classList.contains('open')) {
+            journalToast.classList.add('visible');
+          }
+        }, 1450);
+      }
+
+      journalToast.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (e.target === journalToastClose) {
+          journalToast.classList.remove('visible');
+          return;
+        }
+        journalIdx = JOURNAL_ENTRIES.length - 1;
+        setDossierOpen(true);
+      });
 
       dossierBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2261,6 +2559,24 @@
       dossierClose.addEventListener('click', (e) => {
         e.stopPropagation();
         setDossierOpen(false);
+      });
+
+      journalPrevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (journalIdx > 0) {
+          journalIdx--;
+          renderJournalPage();
+          if (audioEngine.enabled) audioEngine.playPulseTone();
+        }
+      });
+
+      journalNextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (journalIdx < JOURNAL_ENTRIES.length - 1) {
+          journalIdx++;
+          renderJournalPage();
+          if (audioEngine.enabled) audioEngine.playPulseTone();
+        }
       });
 
       dossierBackdrop.addEventListener('click', (e) => {
@@ -2591,6 +2907,38 @@
           gain.connect(this.master);
           osc.start(now);
           osc.stop(now + 0.17);
+        },
+        playBrokenButton() {
+          if (!this.ctx || !this.enabled || !this.isRunning()) return;
+          const now = this.ctx.currentTime;
+          // Dead plastic click + harsh mechanical stall buzz (DOWN button refused!)
+          const clickLen = Math.floor(this.ctx.sampleRate * 0.04);
+          const buf = this.ctx.createBuffer(1, clickLen, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < clickLen; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / clickLen);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = 1800;
+          const cg = this.ctx.createGain();
+          cg.gain.setValueAtTime(0.35, now);
+          cg.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+          src.connect(bp); bp.connect(cg); cg.connect(this.master);
+          src.start(now);
+
+          // Double harsh error buzz + low motor catch groan
+          [0.04, 0.20].forEach((off, idx) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(idx === 0 ? 155 : 112, now + off);
+            o.frequency.exponentialRampToValueAtTime(idx === 0 ? 118 : 68, now + off + 0.13);
+            g.gain.setValueAtTime(0.18, now + off);
+            g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.14);
+            o.connect(g); g.connect(this.master);
+            o.start(now + off); o.stop(now + off + 0.16);
+          });
         }
       };
 
@@ -2977,7 +3325,7 @@
         }
         pixelCursor.classList.add('is-down');
 
-        const clickedControl = e.target && e.target.closest && e.target.closest('button, .gyro-banner, .iab-overlay');
+        const clickedControl = e.target && e.target.closest && e.target.closest('button, .gyro-banner, .iab-overlay, .journal-toast');
         if (!dossierBackdrop.classList.contains('open') && !iabOverlay.classList.contains('visible') && !gyroBanner.classList.contains('visible') && !clickedControl) {
           pointer.down = true;
           pointer.holdTime = 0;
@@ -3019,15 +3367,23 @@
         }
       }, { passive: true });
 
-      // Keyboard controls: ArrowUp / ArrowDown for direction, Space for sonar pulse, Escape to close modal
+      // Keyboard controls: Escape closes Napló, Left/Right flips pages when Napló open, ArrowDown triggers broken remote!
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           setDossierOpen(false);
+        } else if (dossierBackdrop.classList.contains('open')) {
+          if (e.key === 'ArrowLeft' && journalIdx > 0) {
+            journalIdx--;
+            renderJournalPage();
+          } else if (e.key === 'ArrowRight' && journalIdx < JOURNAL_ENTRIES.length - 1) {
+            journalIdx++;
+            renderJournalPage();
+          }
         } else if (e.key === 'ArrowUp') {
           toggleDirection(1);
         } else if (e.key === 'ArrowDown') {
           toggleDirection(-1);
-        } else if (e.key === ' ' && !dossierBackdrop.classList.contains('open')) {
+        } else if (e.key === ' ') {
           e.preventDefault();
           spawnPulse(0.5, 0.45, 1.2);
           esc.glitchTimer = 0.16;
