@@ -1570,7 +1570,8 @@
       let luma = null;
 
       // Precomputed scene Lookup Tables (rebuilt only on resize -> ZERO exp/cos/pow/hypot per pixel per frame!)
-      let pxType = null;       // 0=bg, 1=step, 2=handrail, 3=doorBg, 4=figBody, 5=figEye
+      let pxType = null;       // 0=bg, 1=step, 2=handrail, 3=doorBg
+      let pxFig = null;        // 0=none, 1=closer figure body, 2=figure pinpoint eyes
       let pxBase = null;       // precomputed base luminance / rib value
       let pxAux = null;        // precomputed mist / scale / door factor
       let pxVigHero = null;    // precomputed edgeVig * heroAtten
@@ -1581,6 +1582,7 @@
       let rowShiftBuf = null;  // per-row horizontal glitch shift
       let sceneAspect = 1.0;
       let scenePortalCy = 0.21;
+      let sceneFigCy = 0.26;
       let sceneVpy = 0.24;
 
       // Interactive state
@@ -1642,6 +1644,7 @@
       function buildSceneLUT() {
         const N = gw * gh;
         pxType = new Uint8Array(N);
+        pxFig = new Uint8Array(N);
         pxBase = new Float32Array(N);
         pxAux = new Float32Array(N);
         pxVigHero = new Float32Array(N);
@@ -1662,6 +1665,12 @@
         const doorH = isPortrait ? 0.058 : 0.068;
         const portalCy = vpy - doorH * 0.52;
         scenePortalCy = portalCy;
+
+        // CLOSER FIGURE (Entry #03): stepped OUT of the doorway onto the upper escalator steps (~1.85x larger & closer!)
+        const figW = doorW * 0.80;
+        const figH = doorH * 1.58;
+        const figCy = vpy + doorH * 0.12;
+        sceneFigCy = figCy;
 
         const invW = 1 / gw;
         const invH = 1 / gh;
@@ -1714,36 +1723,36 @@
             }
             pxVigHero[idx] = vigHero;
 
-            // 1) Far distant doorway & standing figure
+            // 0) Closer standing figure mask (stepped out of doorway onto upper steps — ONLY visible when flashlight hits!)
+            const fpx = dxA / figW;
+            const fpy = (ny - figCy) / figH;
+            const afpx = Math.abs(fpx);
+            if (afpx < 0.65 && fpy > -0.95 && fpy < 1.0) {
+              const inHead = (fpx * fpx * 1.42 + Math.pow((fpy + 0.68) * 3.05, 2)) < 0.25;
+              const inNeck = afpx < 0.16 && fpy >= -0.54 && fpy <= -0.40;
+              const shT = (fpy + 0.28) / 0.22;
+              const shoulderW = 0.57 * Math.sqrt(Math.max(0, 1 - shT * shT));
+              const inShoulders = fpy >= -0.44 && fpy <= -0.22 && afpx < Math.max(0.41, shoulderW);
+              const coatW = 0.47 + (fpy + 0.24) * 0.10;
+              const inTorso = fpy > -0.24 && fpy <= 0.46 && afpx < coatW;
+              const inArms = fpy > -0.32 && fpy <= 0.28 && afpx >= 0.42 && afpx <= 0.61;
+              const inLegs = fpy > 0.46 && fpy <= 0.96 && afpx < 0.32 && afpx > 0.06;
+
+              if (inHead || inNeck || inShoulders || inTorso || inArms || inLegs) {
+                const eyeY = Math.abs(fpy + 0.69);
+                const eyeX = Math.abs(afpx - 0.14);
+                pxFig[idx] = (eyeY < 0.046 && eyeX < 0.058) ? 2 : 1;
+              }
+            }
+
+            // 1) Far distant doorway (now EMPTY behind the figure!)
             const inPortalX = adxA / doorW;
             const inPortalY = (ny - portalCy) / doorH;
             if (inPortalX < 1.0 && Math.abs(inPortalY) < 1.0) {
               const edge = Math.max(inPortalX, Math.abs(inPortalY));
               pxBase[idx] = 0.08 * (1 - edge * 0.5);
-              pxAux[idx] = 0.82 - edge * edge * 0.38;
-
-              const figW = doorW * 0.42;
-              const figH = doorH * 0.88;
-              const px = dxA / figW;
-              const py = (ny - (portalCy + doorH * 0.14)) / figH;
-              const apx = Math.abs(px);
-
-              const inHead = (px * px * 1.45 + Math.pow((py + 0.68) * 3.1, 2)) < 0.24;
-              const inNeck = apx < 0.16 && py >= -0.54 && py <= -0.40;
-              const shoulderW = 0.56 * Math.sqrt(Math.max(0, 1 - Math.pow((py + 0.28) / 0.22, 2)));
-              const inShoulders = py >= -0.44 && py <= -0.22 && apx < Math.max(0.40, shoulderW);
-              const coatW = 0.46 + (py + 0.24) * 0.10;
-              const inTorso = py > -0.24 && py <= 0.46 && apx < coatW;
-              const inArms = py > -0.32 && py <= 0.28 && apx >= 0.42 && apx <= 0.60;
-              const inLegs = py > 0.46 && py <= 0.96 && apx < 0.32 && apx > 0.06;
-
-              if (inHead || inNeck || inShoulders || inTorso || inArms || inLegs) {
-                const eyeY = Math.abs(py + 0.69);
-                const eyeX = Math.abs(apx - 0.14);
-                pxType[idx] = (eyeY < 0.048 && eyeX < 0.06) ? 5 : 4;
-              } else {
-                pxType[idx] = 3;
-              }
+              pxAux[idx] = 0.86 - edge * edge * 0.36;
+              pxType[idx] = 3;
               continue;
             }
 
@@ -1966,24 +1975,26 @@
         const aspect = sceneAspect;
         const flashRadius = 0.145;
 
-        // Figure ONLY emerges when the narrow flashlight beam hits the distant doorway
+        // Figure ONLY emerges when the narrow flashlight beam hits the closer upper-steps zone!
         let doorBeam = 0.0;
         if (cleanExportMode) {
           doorBeam = 0.85;
           phantom.alpha = 1.0;
         } else {
           if (pointer.active) {
+            const dFig = Math.hypot((pointer.x - 0.5) * aspect, pointer.y - sceneFigCy);
             const dDoor = Math.hypot((pointer.x - 0.5) * aspect, pointer.y - scenePortalCy);
-            doorBeam = Math.max(0, 1 - dDoor / (flashRadius * 1.18));
-            doorBeam = Math.pow(doorBeam, 1.35);
+            const dMin = Math.min(dFig, dDoor);
+            doorBeam = Math.max(0, 1 - dMin / (flashRadius * 1.25));
+            doorBeam = Math.pow(doorBeam, 1.30);
           }
-          const isLitNow = doorBeam > 0.18;
+          const isLitNow = doorBeam > 0.16;
           if (isLitNow && !phantom.wasLit) {
-            esc.glitchTimer = 0.09;
+            esc.glitchTimer = 0.11;
           }
           phantom.wasLit = isLitNow;
-          phantom.target = isLitNow ? Math.min(1, doorBeam * 1.45) : 0.0;
-          phantom.alpha += (phantom.target - phantom.alpha) * Math.min(1, dt * (isLitNow ? 9.0 : 5.5));
+          phantom.target = isLitNow ? Math.min(1, doorBeam * 1.50) : 0.0;
+          phantom.alpha += (phantom.target - phantom.alpha) * Math.min(1, dt * (isLitNow ? 9.5 : 5.5));
         }
 
         // Update pulses
@@ -2047,12 +2058,16 @@
                 L = rawStep * pxAux[i] * flick + pBlendTerm * pxVigHero[i];
               } else if (tp === 2) {
                 L = (pxBase[i] + (railMark ? pxAux[i] : 0)) * flick;
-              } else if (tp === 3) {
-                L = (pxBase[i] + doorBeam * pxAux[i]) * flick;
-              } else if (tp === 4) {
-                L = (pxBase[i] + doorBeam * pxAux[i]) * flick * figDarken;
               } else {
-                L = eyeLit > 0 ? eyeLit : (pxBase[i] + doorBeam * pxAux[i]) * flick * figDarken;
+                L = (pxBase[i] + doorBeam * pxAux[i]) * flick;
+              }
+              if (figAlpha > 0.01) {
+                const fg = pxFig[i];
+                if (fg === 1) {
+                  L *= figDarken;
+                } else if (fg === 2) {
+                  L = eyeLit > 0 ? eyeLit : L * figDarken;
+                }
               }
               luma[i] = L;
             }
@@ -2070,12 +2085,16 @@
                 L = rawStep * pxAux[si] * flick + pBlendTerm * pxVigHero[si];
               } else if (tp === 2) {
                 L = (pxBase[si] + (railMark ? pxAux[si] : 0)) * flick;
-              } else if (tp === 3) {
-                L = (pxBase[si] + doorBeam * pxAux[si]) * flick;
-              } else if (tp === 4) {
-                L = (pxBase[si] + doorBeam * pxAux[si]) * flick * figDarken;
               } else {
-                L = eyeLit > 0 ? eyeLit : (pxBase[si] + doorBeam * pxAux[si]) * flick * figDarken;
+                L = (pxBase[si] + doorBeam * pxAux[si]) * flick;
+              }
+              if (figAlpha > 0.01) {
+                const fg = pxFig[si];
+                if (fg === 1) {
+                  L *= figDarken;
+                } else if (fg === 2) {
+                  L = eyeLit > 0 ? eyeLit : L * figDarken;
+                }
               }
               luma[di] = L;
             }
@@ -2109,7 +2128,7 @@
                 const t = 1 - d2 * invR2;
                 const idx = rowOff + x;
                 const tp = pxType[idx];
-                if (tp < 3) {
+                if (tp < 3 && (figAlpha <= 0.05 || pxFig[idx] === 0)) {
                   luma[idx] += t * t * spotGain * pxVigHero[idx];
                 }
               }
@@ -2175,14 +2194,14 @@
               rng = (rng * 1664525 + 1013904223) | 0;
               v += (((rng >>> 24) / 255) - 0.5) * grainAmt;
             }
-            const cap = pxType[i] >= 3 ? 0.98 : 0.56;
+            const cap = (pxType[i] >= 3 || pxFig[i] === 2) ? 0.98 : 0.56;
             if (v > cap) v = cap;
             buf32[i] = v > bayerFlat[i] ? COL_WHITE : COL_BLACK;
           }
         } else {
           for (let i = 0; i < N; i++) {
             let v = luma[i];
-            const cap = pxType[i] >= 3 ? 0.98 : 0.56;
+            const cap = (pxType[i] >= 3 || pxFig[i] === 2) ? 0.98 : 0.56;
             if (v > cap) v = cap;
             buf32[i] = v > bayerFlat[i] ? COL_WHITE : COL_BLACK;
           }
@@ -2452,6 +2471,14 @@
           title: 'MEGHALT A LE GOMB',
           body: 'Megpróbáltam megint lefelé fordítani a lépcsőt, hátha visszavisz az aljára. Csak egy tompa kattanás hallatszott… aztán meghalt a LE gomb a távirányítón. Hiába nyomkodom, meg sem moccan. A lépcső már csak felfelé visz — egyenesen az alak felé. Nem tudok elmenekülni innen.',
           tag: 'ÁLLAPOT: LEFELÉ IRÁNY MEGSZŰNT · CSAK FELFELÉ HALAD'
+        },
+        {
+          num: '03',
+          time: 'IDŐ: 00:37',
+          loc: 'KÖKI-M3 · FELSŐ FOKOK',
+          title: 'KÖZELEBB KERÜLT',
+          body: 'Nem csak képzeltem. Amikor megint felvilágítottam a zseblámpával a lépcső végére, az ajtó üres volt… mert már kilépett belőle. Sokkal közelebb áll, mint az előbb. Már a felső lépcsőfokon áll, és egyenesen lefelé néz rám. A lépcső közben csak visz hozzá.',
+          tag: 'TÁVOLSÁG: CSÖKKEN · FIGYELMEZTETÉS: AZ ALAK ELMOZDULT'
         }
       ];
 
